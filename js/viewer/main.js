@@ -38,7 +38,7 @@ const dustG=new THREE.BufferGeometry(),dp=new Float32Array(900*3);for(let i=0;i<
 const dust=new THREE.Points(dustG,new THREE.PointsMaterial({color:'#d9c9ff',size:.006,transparent:true,opacity:.5,depthWrite:false,sizeAttenuation:true}));dust.userData.nopick=1;scene.add(dust);
 
 /* ---------- scene building ---------- */
-let cur=null,anim=[],mode='spec',spin=true,cut=false,fieldBox=null;const clip=new THREE.Plane();
+let cur=null,anim=[],mode='spec',spin=true,fieldBox=null;
 function dispose(o){o.traverse(c=>{if(c.geometry)c.geometry.dispose();const ms=c.material?[].concat(c.material):[];ms.forEach(m=>{for(const k in m)if(m[k]&&m[k].isTexture&&m[k]!==noiseTex)m[k].dispose();m.dispose()})})}
 function sprite(text,size=1){const c=document.createElement('canvas');c.width=256;c.height=96;const x=c.getContext('2d');x.font='700 54px Archivo, Arial';x.fillStyle='#ffffff';x.textAlign='center';x.fillText(text,128,66);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));s.scale.set(size*2.67,size,1);s.userData.nopick=1;return s}
 function scaleBar(len,text,pos,th){const g=new THREE.Group(),b=new THREE.Mesh(new THREE.BoxGeometry(len,th,th),new THREE.MeshBasicMaterial({color:'#ffffff'}));g.add(b);const s=sprite(text,th*7);s.position.y=-th*5;g.add(s);g.position.copy(pos);g.userData.nopick=1;b.userData.nopick=1;return g}
@@ -67,11 +67,11 @@ function build(d,v,s){setSeed([...d.id+v.n].reduce((a,c)=>a*31+c.charCodeAt(0)|0
   const s0=new THREE.Sphere(new THREE.Vector3(),48);controls.target.set(0,0,0);const dist=48/Math.sin(THREE.MathUtils.degToRad(camera.fov/2))*.9;camera.position.set(0,6,dist);controls.minDistance=8;controls.maxDistance=dist*2.2;camera.near=.5;camera.far=dist*60;camera.updateProjectionMatrix();bg.scale.setScalar(dist/40);dust.scale.setScalar(dist*1.4);dust.material.size=dist*.004}
  opts(s)}
 const NAMES=window.SPEC.NAMES;
-function opts(s){spin=s.spin;cut=s.cut;renderer.clippingPlanes=cut?[clip]:[];document.getElementById('hint').textContent=cut?'Cut open: you are looking at the inside — tap a part to name it':cur&&cur.userData.empty?'Normally almost cell-free — nothing to see at this magnification':'Drag to rotate · tap a part to name it'}
+function opts(s){spin=s.spin;document.getElementById('hint').textContent=cur&&cur.userData.empty?'Normally almost cell-free — nothing to see at this magnification':'Drag to rotate · tap a part to name it'}
 
 /* ---------- picking ---------- */
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let downAt=null;
-function labelAt(e){const b=renderer.domElement.getBoundingClientRect();ptr.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);ray.setFromCamera(ptr,camera);const hits=ray.intersectObjects(cur?cur.children:[],true).filter(h=>{let o=h.object;while(o){if(o.userData.nopick)return false;o=o.parent}if(cut&&clip.distanceToPoint(h.point)<0)return false;return true});if(!hits.length)return null;let o=(hits.find(h=>!h.object.userData.soft)||hits[0]).object,part=null,kind=null;while(o){if(!part&&o.userData.label)part=o.userData.label;if(!kind&&o.userData.kind)kind=o.userData.kind;o=o.parent}return{part,kind}}
+function labelAt(e){const b=renderer.domElement.getBoundingClientRect();ptr.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);ray.setFromCamera(ptr,camera);const hits=ray.intersectObjects(cur?cur.children:[],true).filter(h=>{let o=h.object;while(o){if(o.userData.nopick)return false;o=o.parent}return true});if(!hits.length)return null;let o=(hits.find(h=>!h.object.userData.soft)||hits[0]).object,part=null,kind=null;while(o){if(!part&&o.userData.label)part=o.userData.label;if(!kind&&o.userData.kind)kind=o.userData.kind;o=o.parent}return{part,kind}}
 function showTip(e,l){if(!l){tip.style.opacity=0;return}const b=stage.getBoundingClientRect();tip.innerHTML='';if(l.kind){const k=document.createElement('b');k.textContent=l.kind;tip.append(k)}if(l.part&&l.part!==l.kind)tip.append(document.createTextNode(l.part));let x=e.clientX-b.left+14,y=e.clientY-b.top+14;tip.style.opacity=1;const w=tip.offsetWidth,h=tip.offsetHeight;if(x+w>b.width-8)x=e.clientX-b.left-w-14;if(y+h>b.height-8)y=e.clientY-b.top-h-14;tip.style.left=Math.max(6,x)+'px';tip.style.top=Math.max(6,y)+'px'}
 let hov=0;renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||e.buttons)return;if(hov)return;hov=requestAnimationFrame(()=>{hov=0;showTip(e,labelAt(e))})});
 renderer.domElement.addEventListener('pointerdown',e=>{downAt=[e.clientX,e.clientY]});
@@ -87,7 +87,6 @@ function loop(){requestAnimationFrame(loop);if(!stage.clientWidth)return;const d
   if(fieldBox&&!reduce)for(const o of anim){const u=o.userData;if(u.swim){o.translateX(u.swim*dt);o.rotation.y+=Math.sin(t*1.3+u.tail.ph)*dt*.25}else{o.rotation.x+=u.av.x*dt;o.rotation.y+=u.av.y*dt;o.position.addScaledVector(u.dv,dt)}if(u.jerk!==undefined){o.rotation.z+=Math.sin(t*11+u.jerk)*dt*.9;o.position.x+=Math.sin(t*6+u.jerk)*dt*1.5}for(const a of ['x','y','z']){if(o.position[a]>fieldBox[a]+6)o.position[a]=-fieldBox[a]-6;else if(o.position[a]<-fieldBox[a]-6)o.position[a]=fieldBox[a]+6}}
   for(const o of anim){const tl=o.userData.tail;if(!tl)continue;const N=tl.N,seg=1.45;for(let i=0;i<N;i++){const f=i/N,f2=(i+1)/N;va.set(-7.2-i*seg,(0.15+3.3*f)*Math.sin(i*.42-t*9+tl.ph),0);vb.set(-7.2-(i+1)*seg,(0.15+3.3*f2)*Math.sin((i+1)*.42-t*9+tl.ph),0);const L=va.distanceTo(vb);tmp.position.copy(va).add(vb).multiplyScalar(.5);tmp.quaternion.setFromUnitVectors(Y,vb.clone().sub(va).normalize());const r=.3*(1-f)+.07;tmp.scale.set(r,L,r);tmp.updateMatrix();tl.tm.setMatrixAt(i,tmp.matrix)}tl.tm.instanceMatrix.needsUpdate=true}}
  dust.rotation.y=t*.01;
- if(cut){const n=new THREE.Vector3().subVectors(controls.target,camera.position).normalize();clip.setFromNormalAndCoplanarPoint(n,controls.target)}
  composer.render()}
 window.view3d={dbg:{camera,controls},show:(d,v,s)=>{try{build(d,v,s)}catch(err){console.error(err)}},opts};
 document.getElementById('load').remove();

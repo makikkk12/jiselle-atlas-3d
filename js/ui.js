@@ -4,7 +4,7 @@ import {G} from './data/glossary.js';
 window.SPEC={D,NAMES,G};
 /* ---------- UI ---------- */
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const st={id:'whole-blood',vi:0,mode:'spec',cut:false,spin:true};
+const st={id:'whole-blood',vi:0,mode:'spec',spin:true};
 let view='explore';
 const dotC=d=>d.cell?({rbc:'#b3121e',rbcinc:'#8a1f5e',neut:'#c9a0d6',lymph:'#6f9ae0',mono:'#9aa6cc',eos:'#ee5a2c',baso:'#3a1a6a',plt:'#b694e0',retic:'#7fa0b8',nrbc:'#d9a3b4',plasma:'#4a6cc0',blast:'#6283d0',mega:'#d6a8de'})[d.cell]:d.atlas?'#e0a43a':d.box==='rack'?'linear-gradient(90deg,#9fd0f2,#c91f2b,#e0ae1f,#2f9a57,#7c4bc6)':(d.v[0].c||(d.v[0].layers&&d.v[0].layers.at(-1)[1]));
 const modesOf=d=>d.cell||d.atlas?['micro']:d.box==='rack'?['spec']:((d.micro&&d.micro.length)||d.v.some(v=>v.micro&&v.micro.length))?['spec','micro']:['spec'];
@@ -35,7 +35,7 @@ function render(push){const d=D.find(x=>x.id===st.id)||D[0],v=d.v[st.vi]||d.v[0]
  if(push&&location.hash!=='#'+d.id)try{history.replaceState(null,'','#'+d.id)}catch(e){}
  window.view3d?.show(d,v,st)}
 
-function pick(id){st.id=id;st.vi=0;const d=D.find(x=>x.id===id);st.mode=modesOf(d)[0];st.cut=false;$('#cut').setAttribute('aria-pressed','false');render(true);document.querySelector(`#chips [data-id="${id}"]`)?.scrollIntoView({block:'nearest',inline:'center'});document.querySelector(`#list [data-id="${id}"]`)?.scrollIntoView({block:'nearest'})}
+function pick(id){st.id=id;st.vi=0;const d=D.find(x=>x.id===id);st.mode=modesOf(d)[0];render(true);document.querySelector(`#chips [data-id="${id}"]`)?.scrollIntoView({block:'nearest',inline:'center'});document.querySelector(`#list [data-id="${id}"]`)?.scrollIntoView({block:'nearest'})}
 function go(t){const [id,vi,m]=t.split(':');if(view!=='explore')setView('explore');pick(id);st.vi=+vi||0;if(m)st.mode=m;render();scrollTo(0,0)}
 
 /* ---------- pages ---------- */
@@ -82,8 +82,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(b.dataset.az){const rows=gRows(),i=rows.findIndex(g=>first(g[0])===b.dataset.az);if(i>=0){gpage=Math.floor(i/gfit());renderGloss()}return}
  if(b.dataset.go){go(b.dataset.go);return}
  if(b.dataset.id)pick(b.dataset.id);else if(b.dataset.vi){st.vi=+b.dataset.vi;render()}else if(b.dataset.m){st.mode=b.dataset.m;render()}
- else if(b.id==='cut'||b.id==='spin'){st[b.id]=!st[b.id];b.setAttribute('aria-pressed',st[b.id]);window.view3d?.opts(st)}
- else if(b.id==='reset')render();
+ else if(b.id==='spin'){st.spin=!st.spin;b.setAttribute('aria-pressed',st.spin);window.view3d?.opts(st)}
  else if(b.id==='fs'){const s=$('#stage');(document.fullscreenElement?document.exitFullscreen():s.requestFullscreen?.())?.catch?.(()=>{})}});
 if(!document.fullscreenEnabled)$('#fs').hidden=true;
 document.addEventListener('fullscreenchange',()=>$('#fs').textContent=document.fullscreenElement?'Exit full screen':'Full screen');
