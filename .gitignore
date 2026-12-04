@@ -1,0 +1,6 @@
+# Never commit the signing key
+*.jks
+*.keystore
+android/build/
+node_modules/
+.DS_Store

@@ -43,6 +43,7 @@ vendor/three/            three.js r160 (MIT license)
 assets/fonts/            Archivo and IBM Plex Sans (SIL Open Font License)
 icons/                   App and maskable icons
 downloads/               Android APK
+android/                 Android app source (WebView wrapper) and build script
 ```
 
 ## Run it locally
@@ -65,6 +66,12 @@ Then open http://localhost:8000.
 ## Updating the site
 
 When you change any file, open `sw.js` and bump `VERSION` (for example `jiselle-atlas-v2`) so installed copies pick up the new files. If you add a new file, add it to the `ASSETS` list too.
+
+## Android app
+
+The APK in `downloads/` opens the live site (`https://makikkk12.github.io/jiselle-atlas-3d/`), so website updates reach the app automatically. When the site can't be reached and nothing is cached yet, it falls back to an offline copy built into the APK.
+
+Rebuild the APK only when the app name, icon or site address changes: `KEYSTORE=/path/release.jks KS_PASS=... ./android/build-apk.sh`. Always sign with the same keystore, or phones will refuse the update. Keep the keystore out of this repository.
 
 ## Disclaimer
 
