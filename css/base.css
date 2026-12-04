@@ -1,0 +1,16 @@
+/* Jiselle Atlas 3D — tokens, reset and shared elements */
+/* VOICE: clinical and confident — a reference tool a lab would actually ship.
+   IDEA: a specimen atlas: bench view of the tube, then the same fluid under the microscope.
+   PICTURE: the live 3D stage is the hero of the explorer, framed by a lab card.
+   COLOUR and TYPE: ink-black workspace, blood-red brand accent, Wright-stain violet for interaction; Archivo + IBM Plex Sans.
+   LAYOUT: sticky navbar; specimen sidebar | title + stage | lab card; collapses to picker, stage, card on phones. */
+:root{color-scheme:dark;--bg:#0b0a0e;--s1:#121016;--s2:#18161d;--s3:#201d27;--line:#27232f;--line2:#353040;--ink:#efecf4;--mute:#a49eaf;--dim:#7e788b;--red:#e5484d;--vio:#9d89f6;--r:12px;--nav:60px;--hd:'Archivo',system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:calc(var(--nav) + 12px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 'IBM Plex Sans',system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--vio);outline-offset:2px}
+[hidden]{display:none!important}
+h1,h2,h3{font-family:var(--hd);margin:0}
+.dot{flex:none;width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1px #ffffff2e}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

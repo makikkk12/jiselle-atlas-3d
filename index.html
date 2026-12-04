@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jiselle Atlas 3D</title>
+<meta name="description" content="Interactive 3D atlas of blood, blood cells and body fluids for medical technologists.">
+<meta name="theme-color" content="#0b0a0e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Jiselle Atlas">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/nav.css">
+<link rel="stylesheet" href="css/explorer.css">
+<link rel="stylesheet" href="css/glossary.css">
+<link rel="stylesheet" href="css/about.css">
+<link rel="stylesheet" href="css/android.css">
+<script src="js/boot.js"></script>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head>
+<body>
+<header class="nav"><div class="navin">
+  <button class="brand" data-view="explore" aria-label="Jiselle Atlas 3D home">
+    <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6b70"/><stop offset="1" stop-color="#b3121e"/></linearGradient></defs><path d="M16 2C16 2 6 13.5 6 20a10 10 0 0 0 20 0C26 13.5 16 2 16 2z" fill="url(#lg)"/><ellipse cx="16" cy="20.5" rx="5.2" ry="3.2" fill="none" stroke="#ffd9dc" stroke-width="1.6" opacity=".85"/><ellipse cx="16" cy="20.5" rx="1.8" ry="1" fill="#ffd9dc" opacity=".6"/></svg>
+    <span>Jiselle Atlas <b>3D</b></span>
+  </button>
+  <nav class="tabs" aria-label="Pages"><button data-view="explore" aria-current="page">Explorer</button><button data-view="glossary">Glossary</button><button data-view="about">About</button></nav>
+  <button class="install" id="install" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M5 21h14"/></svg>Install app</button>
+  <div class="gs" role="search">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="gsearch" type="search" placeholder="Search specimens and terms" aria-label="Search specimens and terms" autocomplete="off" aria-controls="gsr" aria-expanded="false"><kbd>/</kbd>
+    <div class="gsr" id="gsr" role="listbox" hidden></div>
+  </div>
+</div></header>
+
+<main class="app" id="explore">
+  <aside class="side" aria-label="Specimens"><div id="list"></div></aside>
+  <section class="center">
+    <div class="crumbs" id="crumbs"></div>
+    <div class="titlebar"><div><h1 id="title">Loading…</h1><p id="subtitle"></p></div>
+      <div class="seg" id="modes" role="group" aria-label="View"><button data-m="spec">Specimen</button><button data-m="micro">Microscope</button></div></div>
+    <div id="chips" aria-label="Specimens"></div>
+
+    <div id="stage">
+      <div class="load" id="load">Loading the 3D lab…</div>
+      <div class="tools">
+        <button class="tg" id="cut" aria-pressed="false">Cut open</button>
+        <button class="tg" id="spin" aria-pressed="true">Spin</button>
+        <button class="tg" id="reset">Reset view</button>
+        <button class="tg" id="fs" aria-label="Full screen">Full screen</button>
+      </div>
+      <div class="hint" id="hint">Drag to rotate · tap a part to name it</div>
+      <div id="tip"></div>
+    </div>
+    <div class="appear" id="appear"><div class="lbl">Appearance</div><div class="vars" id="vars" aria-label="Appearance"></div><p class="vnote" id="vnote"></p></div>
+  </section>
+
+  <aside class="panel" id="card" aria-live="polite"></aside>
+</main>
+
+<section class="gloss" id="glossary" hidden aria-labelledby="gh">
+  <div class="gtop"><div><h1 id="gh">Glossary</h1><p><span id="gcount"></span> · tap <b>Show in 3D</b> to open a term on its model</p></div><input id="gq" type="search" placeholder="Filter terms" aria-label="Filter glossary"></div>
+  <div class="gbar"><div class="gcats" id="gcats" aria-label="Categories"></div><div class="az" id="az" aria-label="Jump to letter"></div></div>
+  <div class="gl" id="gl"></div>
+  <div class="pager"><button id="gprev">‹ Previous</button><span id="gpage"></span><button id="gnext">Next ›</button></div>
+</section>
+
+<section class="about" id="about" hidden aria-labelledby="ah">
+  <h1 id="ah">A 3D atlas of blood and body fluids for the lab</h1>
+  <p class="lead">Every specimen is shown two ways: in its real tube or container on the bench, and under the microscope with the cells, crystals and organisms you would actually report.</p>
+  <div class="stats" id="stats"></div>
+  <div class="cols">
+    <div class="blk"><h3>How to use it</h3><ol><li>Pick a specimen from the list or search.</li><li>Switch between <b>Specimen</b> and <b>Microscope</b>.</li><li>Tap any part to name it; use <b>Cut open</b> to look inside.</li></ol></div>
+    <div class="blk"><h3>Colors and stains</h3><p>Blood cells use Wright–Giemsa colors. Heinz bodies, HbH and reticulocytes use supravital stains, and crystals in joint fluid follow compensated polarized light.</p></div>
+    <div class="blk"><h3>Reference values</h3><p>Values are typical adult teaching ranges from standard references. Ranges differ between laboratories and methods — always use your own laboratory’s values.</p></div>
+  </div>
+  <div class="blk web-only" id="get" style="margin-bottom:12px"><h3>Install the app</h3><p>Install Jiselle Atlas 3D on your phone, tablet or computer. It opens like a normal app and works offline after the first visit.</p><div class="dl"><button data-install>Install on this device</button><a href="downloads/Jiselle-Atlas-3D.apk" download>Download Android APK</a></div></div>
+  <div class="blk"><h3>Disclaimer</h3><p>For education and review only. Not a diagnostic device and not a substitute for laboratory procedures, quality control or clinical judgement. Blood bag labels shown are samples, not real units.</p><button class="cta" data-view="explore">Open the explorer</button></div>
+</section>
+
+<footer class="foot" id="foot"><span>Jiselle Atlas 3D · For education only — not for diagnosis.</span><span>Reference ranges vary by laboratory · 3D rendering with three.js</span></footer>
+
+<div class="dlg" id="iosdlg" hidden role="dialog" aria-modal="true" aria-labelledby="dh"><div>
+  <h2 id="dh">Install Jiselle Atlas 3D</h2>
+  <ol>
+    <li><b>iPhone / iPad (Safari):</b> tap the Share button, then <b>Add to Home Screen</b>.</li>
+    <li><b>Android (Chrome):</b> tap the ⋮ menu, then <b>Install app</b> or <b>Add to Home screen</b>.</li>
+    <li><b>Computer (Chrome / Edge):</b> click the install icon at the right of the address bar.</li>
+  </ol>
+  <button type="button">Got it</button>
+</div></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+/* Jiselle Atlas 3D — about page and footer */
+.about{max-width:1080px;margin:0 auto;padding:clamp(24px,4vw,48px) max(3vw,16px) 24px}
+.about h1{font-size:clamp(30px,3.4vw,44px);line-height:1.05;letter-spacing:-.02em;max-width:20ch}
+.about .lead{color:var(--mute);font-size:17px;max-width:62ch;margin:12px 0 26px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:28px}
+.stat{background:var(--s1);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.stat b{display:block;font:800 clamp(24px,2.6vw,32px)/1 var(--hd)}
+.stat span{color:var(--mute);font-size:13.5px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.about .blk h3{font-size:15px}
+.about ol{margin:0;padding-left:18px;color:#d6d2dd}.about li{margin:4px 0}
+.cta{display:inline-flex;align-items:center;min-height:44px;margin-top:6px;border:0;border-radius:10px;padding:0 18px;background:var(--ink);color:#121016;font-weight:600}
+@media(max-width:860px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.cols{grid-template-columns:minmax(0,1fr)}}
+.foot{border-top:1px solid var(--line);padding:18px max(2vw,16px) 26px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;color:var(--dim);font-size:13px}
+.dl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.dl a,.dl button{display:inline-flex;align-items:center;min-height:42px;border:1px solid var(--line2);border-radius:10px;padding:0 14px;background:var(--s2);color:var(--ink);text-decoration:none;font-weight:500}

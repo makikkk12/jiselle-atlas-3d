@@ -1,0 +1,18 @@
+/* Jiselle Atlas 3D — compact sizing used inside the Android app and installed phone app */
+html.android body{font-size:13.5px;line-height:1.45}
+html.android{--nav:52px}html.android .brand{font-size:15.5px}html.android .brand svg{width:22px;height:22px}
+html.android .tabs button{font-size:13px;padding:0 8px}html.android .gs input{height:36px;font-size:14px}
+html.android .center{padding:10px 10px 6px}html.android .crumbs{display:none}
+html.android .titlebar{margin-bottom:10px;gap:8px}html.android .titlebar h1{font-size:21px}html.android .titlebar p{font-size:13px;margin-top:3px}
+html.android .seg button{min-height:32px;font-size:12.5px;padding:0 11px}
+html.android #chips button,html.android .vars button{min-height:34px;font-size:12.5px;padding:0 10px;border-radius:9px}
+html.android #stage{height:52vh;min-height:300px;border-radius:12px}
+html.android .tools .tg{min-height:32px;font-size:12px;padding:0 9px}
+html.android .lbl{font-size:11.5px}html.android .vnote{font-size:12.5px}
+html.android .panel{padding:0 10px 24px;gap:9px}html.android .blk{padding:11px 12px}html.android .blk h3{font-size:12.5px;margin-bottom:7px}
+html.android .blk p,html.android table{font-size:12.5px}html.android td{padding:6px 0}html.android .field li,html.android .gt{font-size:12px}html.android .small{font-size:11px}
+html.android .gloss{padding:10px 10px 10px;gap:8px}html.android .gtop h1{font-size:21px}html.android .gtop p{font-size:12px}html.android .gtop input{height:36px;font-size:14px}
+html.android .gcats button{min-height:30px;font-size:12px;padding:0 10px}html.android .az{height:26px}html.android .gcats{height:30px}html.android .az button{width:26px;height:26px;font-size:12px}html.android #fs{display:none}
+html.android .term{padding:9px 10px 8px}html.android .term .k{font-size:10.5px}html.android .term b{font-size:13.5px}html.android .term p{font-size:12px}html.android .term button{min-height:28px;font-size:11.5px}
+html.android .pager button{min-height:36px;min-width:88px;font-size:12.5px}html.android .pager span{font-size:12px}
+html.android .about h1{font-size:26px}html.android .about .lead{font-size:14.5px}html.android .stat b{font-size:22px}html.android .foot{font-size:11.5px}
