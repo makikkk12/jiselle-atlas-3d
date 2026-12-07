@@ -9,7 +9,7 @@ It is a static website that can also be **installed** as an app (Progressive Web
 - 43 specimens and cells with 139 appearance variants (normal and abnormal)
 - Microscope views: blood cells, RBC inclusions, the urine sediment atlas, stool parasites and wet mounts
 - Tap any part of a model to name it
-- Quiz mode: name the cell, name the appearance, or find and tap a named part on the model
+- Quiz mode on 3D microscope views: name the cell, or name the body-fluid sample
 - Glossary of 374 terms, each linked to its 3D model
 - Installable on Android, iPhone/iPad and desktop, and works offline
 - Android APK in `downloads/`

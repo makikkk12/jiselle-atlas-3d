@@ -32,16 +32,11 @@
 .qbtn:hover{border-color:var(--vio)}
 .qbtn.pri{background:var(--ink);border-color:var(--ink);color:#121016}
 
-/* ring that follows the answer when "Show me" is pressed */
-#qmark{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:2;transition:opacity .2s}
-#qmark::before{content:"";position:absolute;left:-26px;top:-26px;width:52px;height:52px;border:3px solid #ffd34d;border-radius:50%;box-shadow:0 0 0 3px #0009,0 0 22px #ffd34dcc;animation:qpulse 1.2s ease-in-out infinite}
-@keyframes qpulse{50%{transform:scale(1.25);opacity:.65}}
-
 /* start and results screens */
 .qstart{padding:8px 0 24px}
 .qstart h1{font-size:clamp(26px,2.6vw,34px);letter-spacing:-.015em}
 .qstart>p{margin:6px 0 18px;color:var(--mute)}
-.qmodes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.qmodes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .qmodes button{display:flex;flex-direction:column;gap:4px;text-align:left;background:var(--s1);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;min-height:110px}
 .qmodes button:hover{border-color:var(--vio)}
 .qmodes b{font:700 17px var(--hd)}
@@ -55,6 +50,7 @@
 .qres button{flex:none;min-height:34px;background:none;border:1px solid var(--line2);border-radius:8px;padding:0 11px;font-size:13px;color:var(--vio)}
 
 @media(max-width:860px){.quizzing #stage{height:44vh;min-height:260px}.qopts button{min-height:46px;font-size:14px;padding:6px 10px}.qopts kbd{display:none}}
-@media(max-width:560px){.qmodes{grid-template-columns:minmax(0,1fr)}.qmodes button{min-height:0}.qres li{flex-wrap:wrap}.qq{font-size:21px}}
+@media(max-width:760px){.qmodes{grid-template-columns:minmax(0,1fr)}.qmodes button{min-height:0}}
+@media(max-width:560px){.qres li{flex-wrap:wrap}.qq{font-size:21px}}
 html.android .qq{font-size:19px}html.android .qctx,html.android .qtop{font-size:12px}html.android .quizzing #stage{height:42vh}
 html.android .qopts button{min-height:42px;font-size:13px}html.android .qfeed{font-size:13.5px}html.android .qbtn{min-height:38px;font-size:13px}
