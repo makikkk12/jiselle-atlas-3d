@@ -39,9 +39,9 @@ function pick(id){st.id=id;st.vi=0;const d=D.find(x=>x.id===id);st.mode=modesOf(
 function go(t){const [id,vi,m]=t.split(':');if(view!=='explore')setView('explore');pick(id);st.vi=+vi||0;if(m)st.mode=m;render();scrollTo(0,0)}
 
 /* ---------- pages ---------- */
-function setView(v,push){view=v;$('#explore').hidden=v!=='explore';$('#glossary').hidden=v!=='glossary';$('#about').hidden=v!=='about';$('#foot').hidden=v==='glossary';
+function setView(v,push){const was=view;view=v;$('#explore').hidden=v!=='explore'&&v!=='quiz';$('#explore').classList.toggle('quizzing',v==='quiz');if(was==='quiz'&&v!=='quiz')window.QUIZ?.leave();$('#glossary').hidden=v!=='glossary';$('#about').hidden=v!=='about';$('#foot').hidden=v==='glossary';
  $$('.tabs [data-view]').forEach(b=>b.dataset.view===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
- scrollTo(0,0);if(v==='glossary')renderGloss();if(v==='explore'){if(push)render(true)}else{document.title=(v==='glossary'?'Glossary':'About')+' · Jiselle Atlas 3D';if(push)try{history.replaceState(null,'','#'+v)}catch(e){}}}
+ scrollTo(0,0);if(v==='glossary')renderGloss();if(v==='quiz')window.QUIZ?.enter();if(v==='explore'){if(push||was==='quiz')render(push)}else{document.title=({glossary:'Glossary',about:'About',quiz:'Quiz'})[v]+' · Jiselle Atlas 3D';if(push)try{history.replaceState(null,'','#'+v)}catch(e){}}}
 
 /* ---------- glossary ---------- */
 const gcatOf=g=>{const id=g[2].split(':')[0];return id==='rbc-inclusions'?'RBC inclusions':id==='urine-sediment'?'Urine sediment':(D.find(d=>d.id===id)||{g:'Other'}).g};
@@ -91,8 +91,8 @@ document.addEventListener('fullscreenchange',()=>$('#fs').textContent=document.f
 $('#stats').innerHTML=[[D.length,'specimens and cells'],[D.reduce((a,d)=>a+d.v.length,0),'appearance variants'],[Object.keys(NAMES).length,'microscopic elements'],[G.length,'glossary terms']].map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
 
 /* ---------- routing ---------- */
-function fromHash(){const h=location.hash.slice(1);if(h==='glossary'||h==='about'){if(view!==h)setView(h);return}if(h&&D.some(d=>d.id===h)){if(view!=='explore')setView('explore');if(h!==st.id)pick(h)}}
+function fromHash(){const h=location.hash.slice(1);if(h==='glossary'||h==='about'||h==='quiz'){if(view!==h)setView(h);return}if(h&&D.some(d=>d.id===h)){if(view!=='explore')setView('explore');if(h!==st.id)pick(h)}}
 addEventListener('hashchange',fromHash);
 window.SPECUI={render,st};
 const h0=location.hash.slice(1);if(D.some(d=>d.id===h0)){st.id=h0;st.mode=modesOf(D.find(d=>d.id===h0))[0]}
-render();if(h0==='glossary'||h0==='about')setView(h0);
+render();if(h0==='glossary'||h0==='about'||h0==='quiz')setView(h0);

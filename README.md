@@ -8,7 +8,8 @@ It is a static website that can also be **installed** as an app (Progressive Web
 
 - 43 specimens and cells with 139 appearance variants (normal and abnormal)
 - Microscope views: blood cells, RBC inclusions, the urine sediment atlas, stool parasites and wet mounts
-- Tap any part of a model to name it; **Cut open** shows the inside
+- Tap any part of a model to name it
+- Quiz mode: name the cell, name the appearance, or find and tap a named part on the model
 - Glossary of 374 terms, each linked to its 3D model
 - Installable on Android, iPhone/iPad and desktop, and works offline
 - Android APK in `downloads/`
@@ -26,12 +27,14 @@ css/
   explorer.css           Sidebar, title bar, 3D stage, lab card
   glossary.css           Paged glossary
   about.css              About page and footer
+  quiz.css               Quiz mode
   android.css            Compact sizes for the installed phone app
 js/
   boot.js                Runs before first paint (compact mode)
   app.js                 Entry point
   ui.js                  Pages, explorer, glossary, search and routing
   pwa.js                 Service worker registration and Install button
+  quiz.js                Quiz mode (uses the explorer's 3D stage)
   data/specimens.js      Specimens, variants and reference values
   data/glossary.js       Glossary terms
   viewer/main.js         Renderer, scene building, picking, render loop

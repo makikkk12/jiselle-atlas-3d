@@ -1,6 +1,6 @@
 /* Service worker: precaches the whole site so it works offline, then refreshes files in the background.
    Bump VERSION whenever you publish changes. */
-const VERSION='jiselle-atlas-v4';
+const VERSION='jiselle-atlas-v5';
 const ASSETS=[
  "./",
  "./assets/fonts/archivo-latin-500-normal.woff2",
@@ -16,6 +16,7 @@ const ASSETS=[
  "./css/fonts.css",
  "./css/glossary.css",
  "./css/nav.css",
+ "./css/quiz.css",
  "./icons/apple-touch-icon.png",
  "./icons/favicon-64.png",
  "./icons/icon-192.png",
@@ -27,6 +28,7 @@ const ASSETS=[
  "./js/data/glossary.js",
  "./js/data/specimens.js",
  "./js/pwa.js",
+ "./js/quiz.js",
  "./js/ui.js",
  "./js/viewer/cells.js",
  "./js/viewer/containers.js",

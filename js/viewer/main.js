@@ -71,16 +71,26 @@ function opts(s){spin=s.spin;document.getElementById('hint').textContent=cur&&cu
 
 /* ---------- picking ---------- */
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let downAt=null;
-function labelAt(e){const b=renderer.domElement.getBoundingClientRect();ptr.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);ray.setFromCamera(ptr,camera);const hits=ray.intersectObjects(cur?cur.children:[],true).filter(h=>{let o=h.object;while(o){if(o.userData.nopick)return false;o=o.parent}return true});if(!hits.length)return null;let o=(hits.find(h=>!h.object.userData.soft)||hits[0]).object,part=null,kind=null;while(o){if(!part&&o.userData.label)part=o.userData.label;if(!kind&&o.userData.kind)kind=o.userData.kind;o=o.parent}return{part,kind}}
+function labelAt(e){const b=renderer.domElement.getBoundingClientRect();ptr.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);ray.setFromCamera(ptr,camera);const hits=ray.intersectObjects(cur?cur.children:[],true).filter(h=>{let o=h.object;while(o){if(o.userData.nopick)return false;o=o.parent}return true});if(!hits.length)return null;let o=(hits.find(h=>!h.object.userData.soft)||hits[0]).object,part=null,kind=null;const names=[];while(o){if(!part&&o.userData.label)part=o.userData.label;if(!kind&&o.userData.kind)kind=o.userData.kind;if(o.userData.label)names.push(o.userData.label);if(o.userData.kind)names.push(o.userData.kind);o=o.parent}return{part,kind,names}}
 function showTip(e,l){if(!l){tip.style.opacity=0;return}const b=stage.getBoundingClientRect();tip.innerHTML='';if(l.kind){const k=document.createElement('b');k.textContent=l.kind;tip.append(k)}if(l.part&&l.part!==l.kind)tip.append(document.createTextNode(l.part));let x=e.clientX-b.left+14,y=e.clientY-b.top+14;tip.style.opacity=1;const w=tip.offsetWidth,h=tip.offsetHeight;if(x+w>b.width-8)x=e.clientX-b.left-w-14;if(y+h>b.height-8)y=e.clientY-b.top-h-14;tip.style.left=Math.max(6,x)+'px';tip.style.top=Math.max(6,y)+'px'}
-let hov=0;renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||e.buttons)return;if(hov)return;hov=requestAnimationFrame(()=>{hov=0;showTip(e,labelAt(e))})});
+let hov=0;renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||e.buttons||(window.view3d.quiz&&!window.view3d.quiz.tips))return;if(hov)return;hov=requestAnimationFrame(()=>{hov=0;showTip(e,labelAt(e))})});
 /* Tap or click names a part. On touch, a finger lifting off fires pointerleave right after pointerup,
    so only a mouse leaving the stage hides the label; a touch label stays until the next drag or tap. */
 let touches=0;
 renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){touches++;tip.style.opacity=0}downAt=touches>1?null:[e.clientX,e.clientY]});
-renderer.domElement.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')touches=Math.max(0,touches-1);if(downAt&&Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])<(e.pointerType==='mouse'?6:12))showTip(e,labelAt(e));downAt=null});
+renderer.domElement.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')touches=Math.max(0,touches-1);if(downAt&&Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])<(e.pointerType==='mouse'?6:12)){const l=labelAt(e),q=window.view3d.quiz;if(q&&q.onTap){if(q.onTap(l))showTip(e,l);else tip.style.opacity=0}else showTip(e,l)}downAt=null});
 renderer.domElement.addEventListener('pointercancel',e=>{if(e.pointerType!=='mouse')touches=Math.max(0,touches-1);downAt=null});
 renderer.domElement.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')tip.style.opacity=0});
+
+/* ---------- quiz helpers: list the named parts, and mark one on screen ---------- */
+const qmark=document.getElementById('qmark'),mbox=new THREE.Box3(),mv=new THREE.Vector3();let marked=null;
+function pickable(o){while(o){if(o.userData.nopick)return false;o=o.parent}return true}
+function named(test){const out=[];if(cur)cur.traverse(o=>{if(((o.userData.label&&test(o.userData.label))||(o.userData.kind&&test(o.userData.kind)))&&pickable(o))out.push(o)});return out}
+function parts(){const set=new Set();if(cur)cur.traverse(o=>{if(!pickable(o))return;if(o.userData.label)set.add(o.userData.label);if(o.userData.kind)set.add(o.userData.kind)});return [...set]}
+function screenOf(o){mbox.setFromObject(o).getCenter(mv);mv.project(camera);return{x:(mv.x+1)/2*stage.clientWidth,y:(1-mv.y)/2*stage.clientHeight,front:mv.z<1}}
+function mark(test){const os=named(test);if(!os.length){unmark();return false}const w=stage.clientWidth,h=stage.clientHeight;marked=os.map(o=>[o,screenOf(o)]).sort((a,b)=>Math.hypot(a[1].x-w/2,a[1].y-h/2)*(a[1].front?1:9)-Math.hypot(b[1].x-w/2,b[1].y-h/2)*(b[1].front?1:9))[0][0];qmark.hidden=false;placeMark();return true}
+function unmark(){marked=null;qmark.hidden=true}
+function placeMark(){if(!marked)return;const p=screenOf(marked);qmark.style.transform='translate('+p.x+'px,'+p.y+'px)';qmark.style.opacity=p.front?1:0}
 
 /* ---------- loop ---------- */
 function size(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);composer.setSize(w,h);bloom.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
@@ -90,8 +100,8 @@ function loop(){requestAnimationFrame(loop);if(!stage.clientWidth)return;const d
  if(cur){const main=cur.userData.main;if(spin&&!reduce&&mode!=='micro-field')main.rotation.y+=dt*(fieldBox?.04:.28);
   if(fieldBox&&!reduce)for(const o of anim){const u=o.userData;if(u.swim){o.translateX(u.swim*dt);o.rotation.y+=Math.sin(t*1.3+u.tail.ph)*dt*.25}else{o.rotation.x+=u.av.x*dt;o.rotation.y+=u.av.y*dt;o.position.addScaledVector(u.dv,dt)}if(u.jerk!==undefined){o.rotation.z+=Math.sin(t*11+u.jerk)*dt*.9;o.position.x+=Math.sin(t*6+u.jerk)*dt*1.5}for(const a of ['x','y','z']){if(o.position[a]>fieldBox[a]+6)o.position[a]=-fieldBox[a]-6;else if(o.position[a]<-fieldBox[a]-6)o.position[a]=fieldBox[a]+6}}
   for(const o of anim){const tl=o.userData.tail;if(!tl)continue;const N=tl.N,seg=1.45;for(let i=0;i<N;i++){const f=i/N,f2=(i+1)/N;va.set(-7.2-i*seg,(0.15+3.3*f)*Math.sin(i*.42-t*9+tl.ph),0);vb.set(-7.2-(i+1)*seg,(0.15+3.3*f2)*Math.sin((i+1)*.42-t*9+tl.ph),0);const L=va.distanceTo(vb);tmp.position.copy(va).add(vb).multiplyScalar(.5);tmp.quaternion.setFromUnitVectors(Y,vb.clone().sub(va).normalize());const r=.3*(1-f)+.07;tmp.scale.set(r,L,r);tmp.updateMatrix();tl.tm.setMatrixAt(i,tmp.matrix)}tl.tm.instanceMatrix.needsUpdate=true}}
- dust.rotation.y=t*.01;
+ dust.rotation.y=t*.01;placeMark();
  composer.render()}
-window.view3d={dbg:{camera,controls},show:(d,v,s)=>{try{build(d,v,s)}catch(err){console.error(err)}},opts};
+window.view3d={dbg:{camera,controls},show:(d,v,s)=>{unmark();try{build(d,v,s)}catch(err){console.error(err)}},opts,parts,mark,unmark,hideTip:()=>{tip.style.opacity=0},quiz:null};
 document.getElementById('load').remove();
 window.SPECUI.render();loop();

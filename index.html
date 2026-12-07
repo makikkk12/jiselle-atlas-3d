@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="css/explorer.css">
 <link rel="stylesheet" href="css/glossary.css">
 <link rel="stylesheet" href="css/about.css">
+<link rel="stylesheet" href="css/quiz.css">
 <link rel="stylesheet" href="css/android.css">
 <script src="js/boot.js"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
@@ -29,7 +30,7 @@
     <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6b70"/><stop offset="1" stop-color="#b3121e"/></linearGradient></defs><path d="M16 2C16 2 6 13.5 6 20a10 10 0 0 0 20 0C26 13.5 16 2 16 2z" fill="url(#lg)"/><ellipse cx="16" cy="20.5" rx="5.2" ry="3.2" fill="none" stroke="#ffd9dc" stroke-width="1.6" opacity=".85"/><ellipse cx="16" cy="20.5" rx="1.8" ry="1" fill="#ffd9dc" opacity=".6"/></svg>
     <span>Jiselle Atlas <b>3D</b></span>
   </button>
-  <nav class="tabs" aria-label="Pages"><button data-view="explore" aria-current="page">Explorer</button><button data-view="glossary">Glossary</button><button data-view="about">About</button></nav>
+  <nav class="tabs" aria-label="Pages"><button data-view="explore" aria-current="page">Explorer</button><button data-view="glossary">Glossary</button><button data-view="quiz">Quiz</button><button data-view="about">About</button></nav>
   <button class="install" id="install" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M5 21h14"/></svg>Install app</button>
   <div class="gs" role="search">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -46,6 +47,7 @@
       <div class="seg" id="modes" role="group" aria-label="View"><button data-m="spec">Specimen</button><button data-m="micro">Microscope</button></div></div>
     <div class="lbl" id="chipl">Specimens</div>
     <div id="chips" aria-label="Specimens"></div>
+    <div class="qhead" id="qhead"></div>
 
     <div id="stage">
       <div class="load" id="load">Loading the 3D lab…</div>
@@ -55,8 +57,10 @@
       </div>
       <div class="hint" id="hint">Drag to rotate · tap a part to name it</div>
       <div id="tip"></div>
+      <div id="qmark" hidden></div>
     </div>
     <div class="appear" id="appear"><div class="lbl">Appearance</div><div class="vars" id="vars" aria-label="Appearance"></div><p class="vnote" id="vnote"></p></div>
+    <div class="qbody" id="qbody"></div>
   </section>
 
   <aside class="panel" id="card" aria-live="polite"></aside>
@@ -74,7 +78,7 @@
   <p class="lead">Every specimen is shown two ways: in its real tube or container on the bench, and under the microscope with the cells, crystals and organisms you would actually report.</p>
   <div class="stats" id="stats"></div>
   <div class="cols">
-    <div class="blk"><h3>How to use it</h3><ol><li>Pick a specimen from the list or search.</li><li>Switch between <b>Specimen</b> and <b>Microscope</b>.</li><li>Tap any part to name it.</li></ol></div>
+    <div class="blk"><h3>How to use it</h3><ol><li>Pick a specimen from the list or search.</li><li>Switch between <b>Specimen</b> and <b>Microscope</b>.</li><li>Tap any part to name it.</li><li>Test yourself in the <b>Quiz</b> tab.</li></ol></div>
     <div class="blk"><h3>Colors and stains</h3><p>Blood cells use Wright–Giemsa colors. Heinz bodies, HbH and reticulocytes use supravital stains, and crystals in joint fluid follow compensated polarized light.</p></div>
     <div class="blk"><h3>Reference values</h3><p>Values are typical adult teaching ranges from standard references. Ranges differ between laboratories and methods — always use your own laboratory’s values.</p></div>
   </div>
