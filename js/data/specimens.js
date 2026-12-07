@@ -8,7 +8,7 @@ export const D=[
  v:[{n:'Venous',c:'#6a0610',t:1,note:'Venous blood is dark red: much of its hemoglobin has given up oxygen.'},
     {n:'Arterial',c:'#c4101e',t:1,note:'Arterial blood is brighter, cherry red because its hemoglobin is about 95–100% saturated with oxygen. Drawn in a heparinized syringe for blood gases.'}],
  f:[['Blood volume','≈5 L (about 70 mL/kg)'],['Hemoglobin','M 13.5–17.5 · F 12.0–15.5 g/dL'],['WBC count','4.5–11.0 × 10⁹/L'],['Platelets','150–450 × 10⁹/L'],['Arterial pH','7.35–7.45']],
- look:'Opaque dark red that coats the glass. You cannot read the card through it — red cells scatter and absorb nearly all light.',
+ look:'Opaque dark red that coats the glass. You cannot see through it — red cells scatter and absorb nearly all light.',
  why:'EDTA binds calcium so blood cannot clot, which is why the lavender tube is used for the CBC and smears. Invert gently 8–10 times right after the draw.'},
 {id:'centrifuged',g:'Blood',n:'Centrifuged blood',box:'tube',cap:'#7c4bc6',tl:['Lavender top','Spun 10 min'],fill:.62,
  micro:[['rbc',30],['neut',3],['lymph',2],['mono',1],['plt',14]],
