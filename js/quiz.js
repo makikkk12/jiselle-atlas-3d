@@ -3,7 +3,7 @@
 import {D} from './data/specimens.js';
 
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const N=10,app=$('#explore'),head=$('#qhead'),body=$('#qbody');
+const N=20,app=$('#explore'),head=$('#qhead'),body=$('#qbody');
 const rand=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
@@ -34,8 +34,17 @@ const MODES=[
  {id:'cell',t:'Name the cell',s:'A blood cell or red-cell finding appears in 3D. Pick its name.'},
  {id:'look',t:'Name the sample',s:'A body fluid under the microscope, like gout joint fluid or bacterial vaginosis. Pick which sample it is.'}];
 let R=null,active=false;
-const best=m=>{try{return localStorage.getItem('jq-best-'+m)}catch(e){return null}};
-const setBest=(m,v)=>{try{if(+(best(m)||-1)<v)localStorage.setItem('jq-best-'+m,v)}catch(e){}};
+const best=m=>{try{return localStorage.getItem('jq-best'+N+'-'+m)}catch(e){return null}};
+const setBest=(m,v)=>{try{if(+(best(m)||-1)<v)localStorage.setItem('jq-best'+N+'-'+m,v)}catch(e){}};
+/* Questions already asked, kept on this device so the next round brings new ones.
+   When every question of a kind has been asked, that kind starts over. */
+const seen=new Set((()=>{try{return JSON.parse(localStorage.getItem('jq-seen'))||[]}catch(e){return []}})());
+const saveSeen=()=>{try{localStorage.setItem('jq-seen',JSON.stringify([...seen]))}catch(e){}};
+/* The last round's questions are avoided too, so back-to-back rounds share as few as the pool size allows. */
+const loadLast=()=>{try{return new Set(JSON.parse(localStorage.getItem('jq-last'))||[])}catch(e){return new Set()}};
+function pick(pool,k){const open=shuffle(pool).filter(x=>!R.used.has(k(x)));let fresh=open.filter(x=>!seen.has(k(x))&&!R.prev.has(k(x)));
+ if(!fresh.length){pool.forEach(x=>{if(!R.used.has(k(x)))seen.delete(k(x))});fresh=open.filter(x=>!R.prev.has(k(x)));if(!fresh.length)fresh=open}
+ const it=fresh[0]||rand(pool);R.used.add(k(it));seen.add(k(it));saveSeen();try{localStorage.setItem('jq-last',JSON.stringify([...R.used]))}catch(e){}return it}
 const view=()=>window.view3d;
 const where=q=>{const v=q.d.v[q.vi];return q.d.n+(q.d.v.length>1?' · '+v.n:'')};
 function show(q){view()?.show(q.d,q.d.v[q.vi],{mode:'micro',spin:window.SPECUI.st.spin})}
@@ -50,20 +59,20 @@ function menu(){idle(true);R=null;head.innerHTML='';
 
 function start(mode){
  const types=mode==='mixed'?shuffle([...Array(N/2).fill('cell'),...Array(N/2).fill('look')]):Array(N).fill(mode);
- R={mode,types,qs:[],i:0,score:0,used:new Set()};ask()}
+ R={mode,types,qs:[],i:0,score:0,used:new Set(),prev:loadLast()};ask()}
 
 function finish(){idle(true);R.done=true;setBest(R.mode,R.score);const m=MODES.find(x=>x.id===R.mode);
  head.innerHTML='';
- body.innerHTML=`<div class="qstart qend"><h1>You scored ${R.score} of ${N}</h1><p>${esc(m.t)} · ${R.score===N?'Perfect round.':R.score>=7?'Nice work.':'Review the ones you missed, then try again.'}</p>
+ body.innerHTML=`<div class="qstart qend"><h1>You scored ${R.score} of ${N}</h1><p>${esc(m.t)} · ${R.score===N?'Perfect round.':R.score>=N*.7?'Nice work.':'Review the ones you missed, then try again.'}</p>
  <ol class="qres">${R.qs.map(q=>`<li class="${q.ok?'ok':'no'}"><span aria-label="${q.ok?'Correct':'Missed'}">${q.ok?'✓':'✗'}</span><div><b>${esc(q.answer)}</b><small>${esc(where(q))}</small></div><button data-go="${q.d.id}:${q.vi}:micro">Show in 3D</button></li>`).join('')}</ol>
  <div class="qact"><button class="qbtn pri" data-qmode="${R.mode}">Play again</button><button class="qbtn" data-qmenu>Choose another quiz</button></div></div>`}
 
 /* ---------- questions ---------- */
 function make(t){
- if(t==='cell'){const it=shuffle(CELL).find(c=>!R.used.has('c:'+c.name))||rand(CELL);R.used.add('c:'+it.name);
+ if(t==='cell'){const it=pick(CELL,c=>'c:'+c.name);
   const wrong=shuffle([...new Set(CELL.filter(c=>c.fam===it.fam&&c.name!==it.name).map(c=>c.name))]).slice(0,3);
   return{t,d:it.d,vi:it.vi,answer:it.name,opts:shuffle([it.name,...wrong]),q:it.fam==='red'?'Which red-cell finding is this?':'Which cell is this?'}}
- const it=shuffle(LOOK).find(l=>!R.used.has('l:'+l.d.id+l.vi))||rand(LOOK);R.used.add('l:'+it.d.id+it.vi);const v=it.d.v[it.vi];
+ const it=pick(LOOK,l=>'l:'+l.d.id+':'+l.vi);const v=it.d.v[it.vi];
  return{t,d:it.d,vi:it.vi,answer:v.n,opts:shuffle([v.n,...shuffle(it.others).slice(0,3).map(w=>w.n)]),q:it.d.atlas?'Urine sediment: which group is this?':it.d.n+' under the microscope: which sample is this?'}}
 
 function ask(){if(!view()){body.innerHTML='<p class="qfeed">The 3D lab is still loading — try again in a moment.</p>';return}
