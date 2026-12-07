@@ -19,7 +19,7 @@ function renderList(){
 function render(push){const d=D.find(x=>x.id===st.id)||D[0],v=d.v[st.vi]||d.v[0];const ms=modesOf(d);if(!ms.includes(st.mode))st.mode=ms[0];
  renderList();
  $('#crumbs').innerHTML=`<button data-view="explore">Explorer</button><span>/</span><span>${esc(d.g)}</span><span>/</span><b>${esc(d.n)}</b>`;
- $('#title').textContent=d.n;$('#subtitle').textContent=d.sub;document.title=d.n+' · Jiselle Atlas 3D';
+ $('#title').textContent=d.n;$('#chipl').textContent='Specimens · '+d.g+' · '+(D.indexOf(d)+1)+' of '+D.length;$('#subtitle').textContent=d.sub;document.title=d.n+' · Jiselle Atlas 3D';
  $('#modes').hidden=ms.length<2;$$('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===st.mode));
  $('#vars').innerHTML=d.v.map((x,i)=>`<button data-vi="${i}" aria-pressed="${i===st.vi}">${x.c&&x.c!=='#000'?`<span class="dot" style="background:${x.c}"></span>`:''}${esc(x.n)}</button>`).join('');
  $('#appear .lbl').textContent=d.v.length>1?'Appearance · '+d.v.length+' variants':'Appearance';

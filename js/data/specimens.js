@@ -113,7 +113,7 @@ export const D=[
  look:'Wright stain: pale pink cytoplasm full of fine lilac granules, dark purple lobed nucleus.',
  why:'Raised in bacterial infection, stress and steroids; low counts (neutropenia) raise infection risk.'},
 {id:'lymphocyte',g:'Blood cells',n:'Lymphocyte',cell:'lymph',
- sub:'B, T and NK cells — the memory of the immune system.',
+ sub:'B, T and NK cells; B and T cells carry the immune system’s memory.',
  v:[{n:'Small',k:'small',note:'A round, dense nucleus that nearly fills the cell, with a thin rim of sky-blue cytoplasm.'},
     {n:'Reactive',k:'reactive',note:'Larger, with abundant blue cytoplasm that hugs nearby red cells: viral infections such as infectious mononucleosis.'}],
  f:[['Diameter','Small 7–10 µm · large up to 15 µm'],['Of all WBCs','20–40%'],['Absolute count','1.0–4.8 × 10⁹/L'],['N:C ratio','High (≈90% nucleus)']],
