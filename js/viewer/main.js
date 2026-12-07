@@ -74,9 +74,13 @@ const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let downAt=null;
 function labelAt(e){const b=renderer.domElement.getBoundingClientRect();ptr.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);ray.setFromCamera(ptr,camera);const hits=ray.intersectObjects(cur?cur.children:[],true).filter(h=>{let o=h.object;while(o){if(o.userData.nopick)return false;o=o.parent}return true});if(!hits.length)return null;let o=(hits.find(h=>!h.object.userData.soft)||hits[0]).object,part=null,kind=null;while(o){if(!part&&o.userData.label)part=o.userData.label;if(!kind&&o.userData.kind)kind=o.userData.kind;o=o.parent}return{part,kind}}
 function showTip(e,l){if(!l){tip.style.opacity=0;return}const b=stage.getBoundingClientRect();tip.innerHTML='';if(l.kind){const k=document.createElement('b');k.textContent=l.kind;tip.append(k)}if(l.part&&l.part!==l.kind)tip.append(document.createTextNode(l.part));let x=e.clientX-b.left+14,y=e.clientY-b.top+14;tip.style.opacity=1;const w=tip.offsetWidth,h=tip.offsetHeight;if(x+w>b.width-8)x=e.clientX-b.left-w-14;if(y+h>b.height-8)y=e.clientY-b.top-h-14;tip.style.left=Math.max(6,x)+'px';tip.style.top=Math.max(6,y)+'px'}
 let hov=0;renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||e.buttons)return;if(hov)return;hov=requestAnimationFrame(()=>{hov=0;showTip(e,labelAt(e))})});
-renderer.domElement.addEventListener('pointerdown',e=>{downAt=[e.clientX,e.clientY]});
-renderer.domElement.addEventListener('pointerup',e=>{if(downAt&&Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])<6)showTip(e,labelAt(e));downAt=null});
-renderer.domElement.addEventListener('pointerleave',()=>tip.style.opacity=0);
+/* Tap or click names a part. On touch, a finger lifting off fires pointerleave right after pointerup,
+   so only a mouse leaving the stage hides the label; a touch label stays until the next drag or tap. */
+let touches=0;
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){touches++;tip.style.opacity=0}downAt=touches>1?null:[e.clientX,e.clientY]});
+renderer.domElement.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')touches=Math.max(0,touches-1);if(downAt&&Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])<(e.pointerType==='mouse'?6:12))showTip(e,labelAt(e));downAt=null});
+renderer.domElement.addEventListener('pointercancel',e=>{if(e.pointerType!=='mouse')touches=Math.max(0,touches-1);downAt=null});
+renderer.domElement.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')tip.style.opacity=0});
 
 /* ---------- loop ---------- */
 function size(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);composer.setSize(w,h);bloom.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}

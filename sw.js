@@ -1,6 +1,6 @@
 /* Service worker: precaches the whole site so it works offline, then refreshes files in the background.
    Bump VERSION whenever you publish changes. */
-const VERSION='jiselle-atlas-v3';
+const VERSION='jiselle-atlas-v4';
 const ASSETS=[
  "./",
  "./assets/fonts/archivo-latin-500-normal.woff2",
