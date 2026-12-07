@@ -10,8 +10,8 @@ const modesOf=d=>d.cell||d.atlas?['micro']:d.box==='rack'?['spec']:((d.micro&&d.
 /* Part labels carry a short name and a description: "Auer rod — fused granules…", "Buffy coat: white cells…". Keep the name. */
 const clean=s=>String(s).split(' — ')[0].split(': ')[0].replace(/\s*\((?:≈|<|~|for size)[^)]*\)/g,'').trim();
 const key=s=>clean(s).toLowerCase();
-/* Friendlier names for labels written as notes rather than part names. */
-const NICE={'cap color = additive':'Tube cap','label goes on the cup, never the lid':'Cup label','glass / pet tube wall':'Tube wall'};
+/* Friendlier names for labels written as notes rather than part names (none needed in microscope views yet). */
+const NICE={};
 const nice=s=>NICE[key(s)]||clean(s);
 
 /* ---------- question pools ---------- */
@@ -20,33 +20,41 @@ const cellName=(d,v)=>d.v.length<2?d.n:d.id==='rbc'||d.id==='rbc-inclusions'?v.n
 const CELL=[];
 for(const d of D)if(d.cell)d.v.forEach((v,vi)=>{if(d.id==='rbc'&&['Howell–Jolly body','Basophilic stippling','Malaria ring'].includes(v.n))return;CELL.push({d,vi,name:cellName(d,v),fam:d.id==='rbc'||d.id==='rbc-inclusions'?'red':'white'})});
 
-/* Name the appearance: specimens with several looks. A choice that looks the same in 3D as the answer is never offered. */
-const rgb=h=>{h=String(h||'#000').replace('#','');return[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)||0)};
-const dist=(a,b)=>{const x=rgb(a),y=rgb(b);return Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2])};
-function alike(d,a,b){if(d.atlas)return false;if(a.layers||b.layers)return JSON.stringify(a.layers)===JSON.stringify(b.layers);if(a.per||b.per)return false;return dist(a.c,b.c)<45&&Math.abs((a.t||0)-(b.t||0))<.15}
+/* Name the sample: a body fluid's microscope field. Only the microscope view is used, never the tube.
+   Samples whose fields hold the same things (e.g. clear and pale urine) are never offered against each other. */
+/* Only fluids whose samples the microscope really separates: crystals, wet-mount organisms, bacteria and pus cells,
+   red cells, fat. Left out: amniotic, gastric, stool and others whose samples differ by color, not by what is in the field. */
+const LOOK_IDS=['urine','csf','synovial','pleural','peritoneal','pericardial','sputum','vaginal','bal','pus','bile','urine-sediment'];
+/* Told apart by tube-to-tube clearing and supernatant color, never by the microscope: never offered against each other. */
+const SAME=[['csf','Traumatic tap','Subarachnoid bleed','Xanthochromic']];
+/* Recognized by color or dipstick, not by the field: never asked and never offered. */
+const NOT_MICRO={peritoneal:['Green / bile'],urine:['Brown / cola']};
+const skipV=(d,v)=>(NOT_MICRO[d.id]||[]).includes(v.n);
+const field=(d,v)=>(v.micro||d.micro||[]).filter(m=>m[1]>0).map(m=>m[0]).sort().join();
+const alike=(d,a,b)=>field(d,a)===field(d,b)||SAME.some(g=>g[0]===d.id&&g.includes(a.n)&&g.includes(b.n));
 const LOOK=[];
-for(const d of D)if(!d.cell&&d.v.length>1)d.v.forEach((v,vi)=>{const others=d.v.filter((w,wi)=>wi!==vi&&!alike(d,v,w));if(others.length)LOOK.push({d,vi,others})});
+for(const d of D)if(LOOK_IDS.includes(d.id))d.v.forEach((v,vi)=>{if(!field(d,v)||skipV(d,v))return;const others=d.v.filter((w,wi)=>wi!==vi&&field(d,w)&&!skipV(d,w)&&!alike(d,v,w));if(others.length)LOOK.push({d,vi,others})});
 
-/* Find the part: built on the fly from the labels on the model. Generic or giveaway names are skipped. */
+/* Find the part: built on the fly from the labels on a microscope view. Generic or giveaway names are skipped. */
 const SKIP=new Set(['lab bench','cytoplasm','nucleus','chromatin','crystal','cast','fat','bacteria','mucus','single nucleus']);
 
 /* ---------- state ---------- */
 const MODES=[
  {id:'mixed',t:'Mixed',s:'A bit of everything below.'},
  {id:'cell',t:'Name the cell',s:'A blood cell or red-cell finding appears in 3D. Pick its name.'},
- {id:'look',t:'Name the appearance',s:'A specimen is shown in one of its appearances, like icteric serum or a traumatic tap. Pick which one.'},
- {id:'tap',t:'Find the part',s:'You get a name. Find that part on the 3D model and tap it.'}];
+ {id:'look',t:'Name the sample',s:'A body fluid under the microscope, like gout joint fluid or bacterial vaginosis. Pick which sample it is.'},
+ {id:'tap',t:'Find the part',s:'You get a name. Find it in the microscope view and tap it.'}];
 let R=null,active=false;
 const best=m=>{try{return localStorage.getItem('jq-best-'+m)}catch(e){return null}};
 const setBest=(m,v)=>{try{if(+(best(m)||-1)<v)localStorage.setItem('jq-best-'+m,v)}catch(e){}};
 const view=()=>window.view3d;
-const where=q=>{const v=q.d.v[q.vi];return q.d.n+(q.d.v.length>1?' · '+v.n:'')+' · '+(q.mode==='micro'?'Microscope':'Specimen')};
+const where=q=>{const v=q.d.v[q.vi];return q.d.n+(q.d.v.length>1?' · '+v.n:'')};
 function show(q){view()?.show(q.d,q.d.v[q.vi],{mode:q.mode,spin:window.SPECUI.st.spin})}
 function idle(on){app.classList.toggle('qidle',on);if(on){view()?.unmark();view()?.hideTip();if(view())view().quiz={tips:false,onTap:()=>false}}}
 
 /* ---------- start and results screens ---------- */
 function menu(){idle(true);R=null;head.innerHTML='';
- body.innerHTML=`<div class="qstart"><h1>Quiz yourself</h1><p>${N} questions on the 3D models. Only answers right on the first try count.</p>
+ body.innerHTML=`<div class="qstart"><h1>Quiz yourself</h1><p>${N} questions on 3D microscope views. Only answers right on the first try count.</p>
  <div class="qmodes">${MODES.map(m=>`<button data-qmode="${m.id}"><b>${esc(m.t)}</b><span>${esc(m.s)}</span>${best(m.id)!==null?`<em>Best: ${best(m.id)} / ${N}</em>`:''}</button>`).join('')}</div></div>`}
 
 function start(mode){
@@ -65,9 +73,10 @@ function make(t){
   const wrong=shuffle([...new Set(CELL.filter(c=>c.fam===it.fam&&c.name!==it.name).map(c=>c.name))]).slice(0,3);
   return{t,d:it.d,vi:it.vi,mode:'micro',answer:it.name,opts:shuffle([it.name,...wrong]),q:it.fam==='red'?'Which red-cell finding is this?':'Which cell is this?'}}
  if(t==='look'){const it=shuffle(LOOK).find(l=>!R.used.has('l:'+l.d.id+l.vi))||rand(LOOK);R.used.add('l:'+it.d.id+it.vi);const v=it.d.v[it.vi];
-  return{t,d:it.d,vi:it.vi,mode:it.d.atlas?'micro':'spec',answer:v.n,opts:shuffle([v.n,...shuffle(it.others).slice(0,3).map(w=>w.n)]),q:it.d.n+': which appearance is this?'}}
- /* tap: show a random model, then pick one of its named parts */
- for(let k=0;k<60;k++){const d=rand(D),vi=Math.random()*d.v.length|0,mode=rand(modesOf(d)),q={t,d,vi,mode};show(q);
+  return{t,d:it.d,vi:it.vi,mode:'micro',answer:v.n,opts:shuffle([v.n,...shuffle(it.others).slice(0,3).map(w=>w.n)]),q:it.d.atlas?'Urine sediment: which group is this?':it.d.n+' under the microscope: which sample is this?'}}
+ /* tap: show a random microscope view, then pick one of its named parts */
+ const MICRO=D.filter(d=>modesOf(d).includes('micro'));
+ for(let k=0;k<60;k++){const d=rand(MICRO),vi=Math.random()*d.v.length|0,q={t,d,vi,mode:'micro'};show(q);
   const ps=(view()?.parts()||[]).filter(r=>!/for size/i.test(r)).map(r=>({raw:r,k:key(r)})).filter(p=>p.k.length>3&&!SKIP.has(p.k)&&p.k!==d.n.toLowerCase()&&!R.used.has('t:'+p.k));
   if(!ps.length)continue;const p=rand(ps);R.used.add('t:'+p.k);return Object.assign(q,{key:p.k,answer:nice(p.raw),shown:true})}
  return make('cell')}
