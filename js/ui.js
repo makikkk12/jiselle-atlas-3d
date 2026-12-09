@@ -7,7 +7,7 @@ const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),esc=s=>S
 const st={id:'whole-blood',vi:0,mode:'spec',spin:true};
 let view='explore';
 const dotC=d=>d.cell?({rbc:'#b3121e',rbcinc:'#8a1f5e',neut:'#c9a0d6',lymph:'#6f9ae0',mono:'#9aa6cc',eos:'#ee5a2c',baso:'#3a1a6a',plt:'#b694e0',retic:'#7fa0b8',nrbc:'#d9a3b4',plasma:'#4a6cc0',blast:'#6283d0',mega:'#d6a8de'})[d.cell]:d.atlas?'#e0a43a':d.box==='rack'?'linear-gradient(90deg,#9fd0f2,#c91f2b,#e0ae1f,#2f9a57,#7c4bc6)':(d.v[0].c||(d.v[0].layers&&d.v[0].layers.at(-1)[1]));
-const modesOf=d=>d.cell||d.atlas?['micro']:d.box==='rack'?['spec']:((d.micro&&d.micro.length)||d.v.some(v=>v.micro&&v.micro.length))?['spec','micro']:['spec'];
+const modesOf=d=>d.cell?['smear','micro']:d.atlas?['micro']:d.box==='rack'?['spec']:((d.micro&&d.micro.length)||d.v.some(v=>v.micro&&v.micro.length))?['spec','micro']:['spec'];
 const termsOf=id=>G.filter(g=>g[2].split(':')[0]===id);
 const hay=d=>(d.n+' '+d.g+' '+d.sub+' '+d.v.map(v=>v.n+' '+(v.micro||[]).map(m=>NAMES[m[0]]).join(' ')).join(' ')+' '+(d.micro||[]).map(m=>NAMES[m[0]]).join(' ')+' '+termsOf(d.id).map(g=>g[0]).join(' ')).toLowerCase();
 const GROUPS=[...new Set(D.map(d=>d.g))];
@@ -20,7 +20,7 @@ function render(push){const d=D.find(x=>x.id===st.id)||D[0],v=d.v[st.vi]||d.v[0]
  renderList();
  $('#crumbs').innerHTML=`<button data-view="explore">Explorer</button><span>/</span><span>${esc(d.g)}</span><span>/</span><b>${esc(d.n)}</b>`;
  $('#title').textContent=d.n;$('#chipl').textContent='Specimens · '+d.g+' · '+(D.indexOf(d)+1)+' of '+D.length;$('#subtitle').textContent=d.sub;document.title=d.n+' · Jiselle Atlas 3D';
- $('#modes').hidden=ms.length<2;$$('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===st.mode));
+ $('#modes').hidden=ms.length<2;$$('#modes button').forEach(b=>{b.hidden=!ms.includes(b.dataset.m);b.setAttribute('aria-pressed',b.dataset.m===st.mode);if(b.dataset.m==='micro')b.textContent=d.cell?'3D model':'Microscope'});$('#spin').hidden=st.mode==='smear';
  $('#vars').innerHTML=d.v.map((x,i)=>`<button data-vi="${i}" aria-pressed="${i===st.vi}">${x.c&&x.c!=='#000'?`<span class="dot" style="background:${x.c}"></span>`:''}${esc(x.n)}</button>`).join('');
  $('#appear .lbl').textContent=d.v.length>1?'Appearance · '+d.v.length+' variants':'Appearance';
  $('#vnote').textContent=v.note||'';

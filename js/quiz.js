@@ -47,7 +47,9 @@ function pick(pool,k){const open=shuffle(pool).filter(x=>!R.used.has(k(x)));let 
  const it=fresh[0]||rand(pool);R.used.add(k(it));seen.add(k(it));saveSeen();try{localStorage.setItem('jq-last',JSON.stringify([...R.used]))}catch(e){}return it}
 const view=()=>window.view3d;
 const where=q=>{const v=q.d.v[q.vi];return q.d.n+(q.d.v.length>1?' · '+v.n:'')};
-function show(q){view()?.show(q.d,q.d.v[q.vi],{mode:'micro',spin:window.SPECUI.st.spin})}
+/* Cells are asked on the stained slide, the way they look under the microscope; after answering,
+   the 3D model can be opened for comparison. */
+function show(q,m){view()?.show(q.d,q.d.v[q.vi],{mode:m||(q.t==='cell'?'smear':'micro'),spin:window.SPECUI.st.spin})}
 /* While a question is open, hovering or tapping the model shows no names: they would give the answer away. */
 function lock(on){if(view())view().quiz=on?{tips:false,onTap:()=>false}:{tips:true,onTap:null}}
 function idle(on){app.classList.toggle('qidle',on);if(on){view()?.hideTip();lock(true)}}
@@ -64,7 +66,7 @@ function start(mode){
 function finish(){idle(true);R.done=true;setBest(R.mode,R.score);const m=MODES.find(x=>x.id===R.mode);
  head.innerHTML='';
  body.innerHTML=`<div class="qstart qend"><h1>You scored ${R.score} of ${N}</h1><p>${esc(m.t)} · ${R.score===N?'Perfect round.':R.score>=N*.7?'Nice work.':'Review the ones you missed, then try again.'}</p>
- <ol class="qres">${R.qs.map(q=>`<li class="${q.ok?'ok':'no'}"><span aria-label="${q.ok?'Correct':'Missed'}">${q.ok?'✓':'✗'}</span><div><b>${esc(q.answer)}</b><small>${esc(where(q))}</small></div><button data-go="${q.d.id}:${q.vi}:micro">Show in 3D</button></li>`).join('')}</ol>
+ <ol class="qres">${R.qs.map(q=>`<li class="${q.ok?'ok':'no'}"><span aria-label="${q.ok?'Correct':'Missed'}">${q.ok?'✓':'✗'}</span><div><b>${esc(q.answer)}</b><small>${esc(where(q))}</small></div><button data-go="${q.d.id}:${q.vi}:${q.t==='cell'?'smear':'micro'}">Show it</button></li>`).join('')}</ol>
  <div class="qact"><button class="qbtn pri" data-qmode="${R.mode}">Play again</button><button class="qbtn" data-qmenu>Choose another quiz</button></div></div>`}
 
 /* ---------- questions ---------- */
@@ -76,14 +78,14 @@ function make(t){
  return{t,d:it.d,vi:it.vi,answer:v.n,opts:shuffle([v.n,...shuffle(it.others).slice(0,3).map(w=>w.n)]),q:it.d.atlas?'Urine sediment: which group is this?':it.d.n+' under the microscope: which sample is this?'}}
 
 function ask(){if(!view()){body.innerHTML='<p class="qfeed">The 3D lab is still loading — try again in a moment.</p>';return}
- idle(false);let q=R.qs[R.i];if(!q){q=make(R.types[R.i]);R.qs[R.i]=q}show(q);lock(!q.done);
+ idle(false);let q=R.qs[R.i];if(!q){q=make(R.types[R.i]);R.qs[R.i]=q}q.v3=false;show(q);lock(!q.done);
  head.innerHTML=`<div class="qtop"><span>Question ${R.i+1} of ${N}</span><span>Score ${R.score}</span><button class="qquit" data-qmenu>End quiz</button></div>
  <div class="qbar"><i style="width:${R.i/N*100}%"></i></div>
  <h1 class="qq">${esc(q.q)}</h1>
- <p class="qctx">Drag to rotate and zoom in before you answer.</p>`;
+ <p class="qctx">${q.t==='cell'?'Wright-stained slide. The cell in question is in the middle of the field — zoom in before you answer.':'Drag to rotate and zoom in before you answer.'}</p>`;
  body.innerHTML=`<div class="qopts">${q.opts.map((o,j)=>`<button data-qa="${j}"><kbd>${j+1}</kbd>${esc(o)}</button>`).join('')}</div>
  <p class="qfeed" id="qfeed" aria-live="polite"></p>
- <div class="qact"><button class="qbtn pri" data-qnext hidden>${R.i===N-1?'See results':'Next question'} →</button></div>`}
+ <div class="qact">${q.t==='cell'?`<button class="qbtn" data-q3d hidden>See the 3D model</button>`:''}<button class="qbtn pri" data-qnext hidden>${R.i===N-1?'See results':'Next question'} →</button></div>`}
 
 const why=q=>{const v=q.d.v[q.vi];const n=v.note||q.d.sub;return n?`<small>${esc(n)}</small>`:''};
 
@@ -91,13 +93,14 @@ function choose(j){const q=R.qs[R.i];if(!q||q.done)return;const ok=q.opts[j]===q
  document.querySelectorAll('.qopts button').forEach((b,k)=>{b.disabled=true;if(q.opts[k]===q.answer)b.classList.add('ok');else if(k===j)b.classList.add('no')});
  const f=$('#qfeed');f.className='qfeed '+(ok?'ok':'no');
  f.innerHTML=(ok?'<b>Correct.</b> ':`<b>Not quite.</b> This is <b>${esc(q.answer)}</b>. `)+why(q)+'<small>Tap parts of the model to see their names.</small>';
- lock(false);$('[data-qnext]').hidden=false;$('.qtop span:nth-child(2)').textContent='Score '+R.score;$('[data-qnext]').focus({preventScroll:true})}
+ lock(false);$('[data-qnext]').hidden=false;const b3=$('[data-q3d]');if(b3)b3.hidden=false;$('.qtop span:nth-child(2)').textContent='Score '+R.score;$('[data-qnext]').focus({preventScroll:true})}
 
 function next(){if(!R)return;view()?.hideTip();R.i++;if(R.i>=N)finish();else{ask();scrollTo({top:0})}}
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{if(!active)return;const b=e.target.closest('button');if(!b)return;
- if(b.dataset.qmode){start(b.dataset.qmode);scrollTo({top:0})}else if(b.hasAttribute('data-qmenu'))menu();else if(b.dataset.qa)choose(+b.dataset.qa);else if(b.hasAttribute('data-qnext'))next()});
+ if(b.dataset.qmode){start(b.dataset.qmode);scrollTo({top:0})}else if(b.hasAttribute('data-qmenu'))menu();else if(b.dataset.qa)choose(+b.dataset.qa);else if(b.hasAttribute('data-qnext'))next();
+ else if(b.hasAttribute('data-q3d')){const q=R&&R.qs[R.i];if(!q)return;q.v3=!q.v3;show(q,q.v3?'micro':'smear');b.textContent=q.v3?'Back to the slide':'See the 3D model'}});
 addEventListener('keydown',e=>{if(!active||!R||R.done||e.target.matches('input')||e.ctrlKey||e.metaKey||e.altKey)return;const q=R.qs[R.i];if(!q)return;
  if(/^[1-4]$/.test(e.key)&&!q.done)choose(+e.key-1);else if((e.key==='Enter'||e.key==='ArrowRight')&&q.done&&!e.target.closest('button')){e.preventDefault();next()}});
 
