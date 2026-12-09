@@ -8,6 +8,7 @@ It is a static website that can also be **installed** as an app (Progressive Web
 
 - 43 specimens and cells with 139 appearance variants (normal and abnormal)
 - Microscope views: blood cells, RBC inclusions, the urine sediment atlas, stool parasites and wet mounts
+- Stained-slide view for every blood cell: the cell as it looks on a Wright–Giemsa smear (or new methylene blue / brilliant cresyl blue for supravital stains), in a field of red cells. The cell quiz uses this view.
 - Tap any part of a model to name it
 - Quiz mode on 3D microscope views: name the cell, or name the body-fluid sample
 - Glossary of 374 terms, each linked to its 3D model
@@ -40,6 +41,7 @@ js/
   viewer/main.js         Renderer, scene building, picking, render loop
   viewer/materials.js    Shared materials and geometry helpers
   viewer/cells.js        Blood cells, red-cell shapes and inclusions
+  viewer/smear.js        Stained-slide painter: Wright–Giemsa smear fields for blood cells
   viewer/micro.js        Crystals, casts, epithelial cells, organisms, parasites
   viewer/containers.js   Tubes, cups, blood bags, labels
 vendor/three/            three.js r160 (MIT license)

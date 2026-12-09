@@ -17,6 +17,7 @@
 .titlebar p{margin:6px 0 0;color:var(--mute);max-width:64ch}
 .seg{display:flex;background:var(--s2);border:1px solid var(--line);border-radius:11px;padding:3px;flex:none}
 .seg button{min-height:38px;border:0;background:none;border-radius:8px;padding:0 16px;font-size:14px;font-weight:500;color:var(--mute)}
+.seg button[hidden],.tg[hidden]{display:none}
 .seg button[aria-pressed=true]{background:var(--ink);color:#121016}
 #chipl{display:none}
 #chips{display:none;gap:8px;overflow-x:auto;padding:0 0 12px;scrollbar-width:none}

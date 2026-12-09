@@ -1,6 +1,6 @@
 /* Service worker: precaches the whole site so it works offline, then refreshes files in the background.
    Bump VERSION whenever you publish changes. */
-const VERSION='jiselle-atlas-v6';
+const VERSION='jiselle-atlas-v7';
 const ASSETS=[
  "./",
  "./assets/fonts/archivo-latin-500-normal.woff2",
@@ -35,6 +35,7 @@ const ASSETS=[
  "./js/viewer/main.js",
  "./js/viewer/materials.js",
  "./js/viewer/micro.js",
+ "./js/viewer/smear.js",
  "./manifest.webmanifest",
  "./vendor/three/addons/controls/OrbitControls.js",
  "./vendor/three/addons/environments/RoomEnvironment.js",
