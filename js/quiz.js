@@ -63,7 +63,7 @@ function start(mode){
  const types=mode==='mixed'?shuffle([...Array(N/2).fill('cell'),...Array(N/2).fill('look')]):Array(N).fill(mode);
  R={mode,types,qs:[],i:0,score:0,used:new Set(),prev:loadLast()};ask()}
 
-function finish(){idle(true);R.done=true;if(R.score===N)setTimeout(()=>confetti(null,220),250);setBest(R.mode,R.score);const m=MODES.find(x=>x.id===R.mode);
+function finish(){idle(true);R.done=true;if(R.score===N)setTimeout(()=>confetti(260),250);setBest(R.mode,R.score);const m=MODES.find(x=>x.id===R.mode);
  head.innerHTML='';
  body.innerHTML=`<div class="qstart qend"><h1>You scored ${R.score} of ${N}</h1><p>${esc(m.t)} · ${R.score===N?'Perfect round.':R.score>=N*.7?'Nice work.':'Review the ones you missed, then try again.'}</p>
  <ol class="qres">${R.qs.map(q=>`<li class="${q.ok?'ok':'no'}"><span aria-label="${q.ok?'Correct':'Missed'}">${q.ok?'✓':'✗'}</span><div><b>${esc(q.answer)}</b><small>${esc(where(q))}</small></div><button data-go="${q.d.id}:${q.vi}:${q.t==='cell'?'smear':'micro'}">Show it</button></li>`).join('')}</ol>
@@ -89,21 +89,22 @@ function ask(){if(!view()){body.innerHTML='<p class="qfeed">The 3D lab is still 
 
 const why=q=>{const v=q.d.v[q.vi];const n=v.note||q.d.sub;return n?`<small>${esc(n)}</small>`:''};
 
-/* Confetti burst from an element (the correct answer). Skipped when the device asks for reduced motion. */
+/* Confetti from two cannons at the left and right edges of the screen, aimed up and inward.
+   Skipped when the device asks for reduced motion. */
 const CONF=['#c3929e','#7255a7','#e27852','#f2c94c','#6f78bb','#f7a8c4','#4fb59a'];
-function confetti(from,n=90){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+function confetti(n=120){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const c=document.createElement('canvas'),x=c.getContext('2d'),dpr=Math.min(2,devicePixelRatio||1),W=innerWidth,H=innerHeight;
  c.width=W*dpr;c.height=H*dpr;c.setAttribute('aria-hidden','true');c.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9999';document.body.appendChild(c);x.scale(dpr,dpr);
- const r=from?from.getBoundingClientRect():{left:W/2-1,top:H/2,width:2,height:0},ox=r.left+r.width/2,oy=r.top+r.height/2;
- const P=Array.from({length:n},()=>{const a=-Math.PI/2+(Math.random()-.5)*Math.PI*.9,v=6+Math.random()*9;
-  return{x:ox+(Math.random()-.5)*r.width*.6,y:oy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,w:5+Math.random()*6,h:3+Math.random()*4,rot:Math.random()*6,vr:(Math.random()-.5)*.4,c:CONF[Math.random()*CONF.length|0],round:Math.random()<.3}});
- const t0=performance.now();(function tick(t){const e=t-t0;x.clearRect(0,0,W,H);
-  for(const p of P){p.vy+=.32;p.vx*=.985;p.vy*=.985;p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;x.save();x.globalAlpha=Math.max(0,1-e/1800);x.translate(p.x,p.y);x.rotate(p.rot);x.fillStyle=p.c;
+ const sp=Math.max(1,Math.min(1.6,H/800));
+ const P=Array.from({length:n},(_,i)=>{const L=i%2===0,a=(L?-1:-Math.PI+1)+(L?-1:1)*(Math.random()*.55),v=(11+Math.random()*9)*sp;
+  return{x:L?-6:W+6,y:H*.82+(Math.random()-.5)*H*.08,vx:Math.cos(a)*v,vy:Math.sin(a)*v,w:5+Math.random()*6,h:3+Math.random()*4,rot:Math.random()*6,vr:(Math.random()-.5)*.4,c:CONF[Math.random()*CONF.length|0],round:Math.random()<.3}});
+ const t0=performance.now();(function tick(t){const e=t-t0,D=2400;x.clearRect(0,0,W,H);
+  for(const p of P){p.vy+=.32;p.vx*=.985;p.vy*=.985;p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;x.save();x.globalAlpha=Math.min(1,Math.max(0,(D-e)/600));x.translate(p.x,p.y);x.rotate(p.rot);x.fillStyle=p.c;
    if(p.round){x.beginPath();x.arc(0,0,p.h*.8,0,Math.PI*2);x.fill()}else x.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.rot*2)));x.restore()}
-  if(e<1800)requestAnimationFrame(tick);else c.remove()})(t0)}
+  if(e<D)requestAnimationFrame(tick);else c.remove()})(t0)}
 function choose(j){const q=R.qs[R.i];if(!q||q.done)return;const ok=q.opts[j]===q.answer;q.done=true;q.ok=ok;if(ok)R.score++;
  document.querySelectorAll('.qopts button').forEach((b,k)=>{b.disabled=true;if(q.opts[k]===q.answer)b.classList.add('ok');else if(k===j)b.classList.add('no')});
- if(ok)confetti(document.querySelectorAll('.qopts button')[j]);
+ if(ok)confetti();
  const f=$('#qfeed');f.className='qfeed '+(ok?'ok':'no');
  f.innerHTML=(ok?'<b>Correct.</b> ':`<b>Not quite.</b> This is <b>${esc(q.answer)}</b>. `)+why(q)+'<small>Tap parts of the model to see their names.</small>';
  lock(false);$('[data-qnext]').hidden=false;const b3=$('[data-q3d]');if(b3)b3.hidden=false;$('.qtop span:nth-child(2)').textContent='Score '+R.score;$('[data-qnext]').focus({preventScroll:true})}
