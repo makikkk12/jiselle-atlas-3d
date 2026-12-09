@@ -9,8 +9,14 @@ const W=2048,H=1366,TAU=Math.PI*2;
 const probe=document.createElement('canvas').getContext('2d');
 
 /* ---------- stain colors ---------- */
-const WRIGHT={bg:'#f2eae8',body:'#df979a',pale:'#f5dfdb',rim:'#c97a81',dense:'#d6868c'};
+/* Calibrated against Wright–Giemsa photomicrographs: cream background, dusty pink-mauve red cells,
+   blue-purple nuclei. Real slides vary with the lab's stain, buffer pH and lighting. */
+const WRIGHT={bg:'#f6ecdf',body:'#c3929e',pale:'#dcc3c5',rim:'#a47a88',dense:'#b5858f'};
+/* new methylene blue (reticulocytes) and brilliant cresyl blue (HbH): blue-green cells */
 const VITAL={bg:'#e6eef0',body:'#a5c4c2',pale:'#d5e6e3',rim:'#82a6a4',dense:'#97b8b6'};
+/* crystal violet (Heinz bodies): pale lilac-gray cells, deep purple bodies */
+const CV={bg:'#f2eff4',body:'#d2c3d2',pale:'#e6dce6',rim:'#ae97b0',dense:'#c8b6c9'};
+const PAL={wright:WRIGHT,vital:VITAL,cv:CV};
 
 /* ---------- drawing helpers ---------- */
 const circ=(x,y,r)=>{const p=new Path2D();p.arc(x,y,r,0,TAU);return p};
@@ -50,13 +56,13 @@ function rbcPath(shape,r){
   p.bezierCurveTo(r*1.15,-r*.28,r*1.45,-r*.1,r*1.95,-r*.05);p.quadraticCurveTo(r*2.03,0,r*1.95,r*.05);p.bezierCurveTo(r*1.45,r*.1,r*1.15,r*.28,q*Math.cos(a),q*Math.sin(a));p.closePath();return p}
  if(shape==='sickle')return band(arcPts(0,r*1.5,r*1.6,-Math.PI/2-.82,-Math.PI/2+.82,64),t=>r*.34*Math.pow(Math.sin(Math.PI*t),.7));
  const w=wob(.015);return polar(a=>r*w(a))}
-const PART={disc:'Normal red cell — salmon pink with a pale center about ⅓ of the cell',sphere:'Spherocyte — small, dense, no central pallor',target:'Target cell — dark center, pale ring, dark rim (bull’s-eye)',
+const PART={disc:'Normal red cell — pink-mauve with a pale center about ⅓ of the cell',sphere:'Spherocyte — small, dense, no central pallor',target:'Target cell — dark center, pale ring, dark rim (bull’s-eye)',
  sickle:'Sickle cell — dense crescent with pointed ends',echino:'Echinocyte (burr cell) — 10–30 short, even projections all around',acantho:'Acanthocyte — dense cell with a few uneven spikes, knobbed tips',
  schisto:'Schistocyte (helmet cell) — straight cut edge with a horn at each end',tri:'Schistocyte — triangular fragment',frag:'Schistocyte — small irregular fragment',
  tear:'Dacrocyte (teardrop cell) — one tapering tail',ellipto:'Elliptocyte — oval cell, pale center stretched along its length'};
 const PALLOR={disc:.42,target:.4,ellipto:.36,echino:.26,tear:.3};
 
-function redCell(S,x,y,o={}){const {ctx}=S,C=S.stain==='vital'?VITAL:WRIGHT,r=(o.r||S.s)*(o.r?1:rr(.95,1.05)),sh=o.shape||'disc';
+function redCell(S,x,y,o={}){const {ctx}=S,C=PAL[S.stain],r=(o.r||S.s)*(o.r?1:rr(.95,1.05)),sh=o.shape||'disc';
  ctx.save();ctx.translate(x,y);ctx.rotate(o.rot??rr(0,TAU));if(o.sx)ctx.scale(o.sx,o.sy);
  const p=rbcPath(sh,r),pal=o.pallor??PALLOR[sh]??0,body=o.body||(pal?C.body:C.dense),pale=o.pale||C.pale,rim=o.rim||C.rim;
  const f=sh==='sickle'?1.35:sh==='tear'?2.05:1,g=ctx.createRadialGradient(0,0,0,0,0,r*f);  /* long shapes need a wider gradient so their ends keep the body color */
@@ -66,7 +72,7 @@ function redCell(S,x,y,o={}){const {ctx}=S,C=S.stain==='vital'?VITAL:WRIGHT,r=(o
  g.addColorStop(.9,body);g.addColorStop(1,rim);
  ctx.fillStyle=g;ctx.fill(p);
  ctx.lineWidth=Math.max(1.2,r*.03);ctx.strokeStyle=rim;ctx.globalAlpha=.55;ctx.stroke(p);ctx.globalAlpha=1;
- reg(S,p,o.kind||(S.stain==='vital'?'Red blood cell (supravital stain)':'Red blood cell'),o.part||(S.stain==='vital'?'Mature red cell — pale blue-green, no RNA left':PART[sh]||PART.disc));
+ reg(S,p,o.kind||(S.stain==='wright'?'Red blood cell':'Red blood cell (supravital stain)'),o.part||(S.stain==='vital'?'Mature red cell — pale blue-green, no RNA left':S.stain==='cv'?'Red cell — pale lilac-gray with crystal violet':PART[sh]||PART.disc));
  if(o.inner){ctx.save();if(!o.out)ctx.clip(p);o.inner(ctx,r,S);ctx.restore()}
  ctx.restore()}
 
@@ -76,16 +82,20 @@ function ringForm(ctx,S,x,y,q,{dots=1,rot=rr(0,TAU),kind='P. falciparum ring for
  ctx.lineWidth=q*.55;ctx.beginPath();ctx.arc(0,0,q,2.5,3.8);ctx.stroke();
  ctx.fillStyle='#a3155d';for(let i=0;i<dots;i++){ctx.beginPath();ctx.arc(q*Math.cos(i*.9-.45*(dots-1)),q*Math.sin(i*.9-.45*(dots-1)),q*.36,0,TAU);ctx.fill()}
  reg(S,circ(0,0,q*1.7),kind,part);ctx.restore()}
+/* a pear-shaped (piriform) Babesia form: narrow tip at x,y, broad end along direction a */
+function pear(ctx,S,x,y,L,a,part){ctx.save();ctx.translate(x,y);ctx.rotate(a);const b=L*.3,cx=L-b,p=new Path2D();p.moveTo(L*.04,0);p.quadraticCurveTo(cx*.55,-b*1.05,cx,-b);p.arc(cx,0,b,-Math.PI/2,Math.PI/2);p.quadraticCurveTo(cx*.55,b*1.05,L*.04,0);p.closePath();
+ ctx.fillStyle='rgba(205,212,240,.55)';ctx.fill(p);ctx.lineWidth=L*.08;ctx.strokeStyle='#4f62b7';ctx.stroke(p);ctx.fillStyle='#a3155d';ctx.beginPath();ctx.arc(cx+b*.35,0,b*.42,0,TAU);ctx.fill();
+ reg(S,p,'Babesia',part);ctx.restore()}
 const INC={
  hj:(ctx,r,S)=>{const x=r*rr(.25,.45),y=r*rr(-.3,.3),q=r*.13;ctx.fillStyle=radial(ctx,q*1.15,[[0,'#2a0f4a'],[.75,'#3a1a63'],[1,'rgba(58,26,99,0)']],x,y);ctx.beginPath();ctx.arc(x,y,q*1.15,0,TAU);ctx.fill();
   reg(S,circ(x,y,q*1.8),'Red blood cell','Howell–Jolly body — one round, dark purple DNA remnant')},
- stipple:(ctx,r,S,n=90)=>{ctx.fillStyle='#3d2f86';for(let i=0;i<n;i++){const a=rnd()*TAU,d=Math.sqrt(rnd())*r*.92;ctx.globalAlpha=rr(.55,.9);ctx.beginPath();ctx.arc(Math.cos(a)*d,Math.sin(a)*d,r*rr(.018,.04),0,TAU);ctx.fill()}ctx.globalAlpha=1},
+ stipple:(ctx,r,S,n=95)=>{for(let i=0;i<n;i++){const a=rnd()*TAU,d=Math.sqrt(rnd())*r*.92,big=rnd()<.35;ctx.fillStyle=big?'#3e1d63':'#4a2f80';ctx.globalAlpha=rr(.65,.95);ctx.beginPath();ctx.arc(Math.cos(a)*d,Math.sin(a)*d,r*(big?rr(.04,.06):rr(.02,.035)),0,TAU);ctx.fill()}ctx.globalAlpha=1},
  pappen:(ctx,r,S)=>{const a=rr(0,TAU),cl=rnd()<.6?[a,a+rr(1.8,2.6)]:[a];for(const b of cl){const cx=Math.cos(b)*r*.68,cy=Math.sin(b)*r*.68;ctx.fillStyle='#34307e';
   for(let i=0,n=rr(4,8);i<n;i++){ctx.globalAlpha=rr(.7,.95);const q=r*rr(.03,.055);ctx.beginPath();ctx.ellipse(cx+rr(-1,1)*r*.13,cy+rr(-1,1)*r*.13,q,q*rr(.6,1),rr(0,3),0,TAU);ctx.fill()}
   ctx.globalAlpha=1;reg(S,circ(cx,cy,r*.24),'Red blood cell','Pappenheimer bodies — small cluster of blue iron granules near the edge')}},
  heinz:(ctx,r,S)=>{for(let i=0,k=1+(rnd()*2.6|0);i<k;i++){const a=rr(0,TAU),q=r*rr(.1,.16),x=Math.cos(a)*(r-q*.45),y=Math.sin(a)*(r-q*.45);
-  ctx.fillStyle=radial(ctx,q*1.1,[[0,'#2b1d6c'],[.8,'#3a2b80'],[1,'rgba(58,43,128,0)']],x,y);ctx.beginPath();ctx.arc(x,y,q*1.1,0,TAU);ctx.fill();
-  reg(S,circ(x,y,q*1.8),'Red blood cell (supravital stain)','Heinz body — dark round clump of denatured hemoglobin on the membrane')}},
+  ctx.fillStyle=radial(ctx,q*1.1,[[0,'#2e1056'],[.8,'#3f1b6c'],[1,'rgba(63,27,108,0)']],x,y);ctx.beginPath();ctx.arc(x,y,q*1.1,0,TAU);ctx.fill();
+  reg(S,circ(x,y,q*1.8),'Red blood cell (supravital stain)','Heinz body — deep purple round clump stuck to the inner membrane, often bulging at the edge')}},
  cabot:(ctx,r)=>{const p=new Path2D();for(let i=0;i<=120;i++){const t=i/120*TAU,x=r*.6*Math.cos(t),y=r*.42*Math.sin(2*t);i?p.lineTo(x,y):p.moveTo(x,y)}ctx.lineWidth=r*.035;ctx.strokeStyle='rgba(150,58,128,.9)';ctx.stroke(p)},
  hbh:(ctx,r)=>{const n=120;ctx.fillStyle='#33667e';for(let i=0;i<n;i++){const d=Math.sqrt((i+.5)/n)*r*.9,a=i*2.39996;ctx.globalAlpha=.8;ctx.beginPath();ctx.arc(Math.cos(a)*d,Math.sin(a)*d,r*.035,0,TAU);ctx.fill()}ctx.globalAlpha=1},
  hbc:(ctx,r,S)=>{const L=r*.78,h=r*.27,p=new Path2D();ctx.rotate(rr(0,3));p.moveTo(-L,0);p.lineTo(-L+h,-h);p.lineTo(L-h,-h);p.lineTo(L,0);p.lineTo(L-h,h);p.lineTo(-L+h,h);p.closePath();
@@ -98,13 +108,14 @@ const INC={
   ringForm(ctx,S,Math.cos(a)*r*.86,Math.sin(a)*r*.86,r*.17,{rot:a+Math.PI/2,flat:.55,part:'Appliqué (accolé) form — ring flattened against the cell edge'})},
  ring1:(ctx,r,S)=>ringForm(ctx,S,rr(-.3,.3)*r,rr(-.3,.3)*r,r*.2,{dots:rnd()<.3?2:1}),
  vivax:(ctx,r,S)=>{dots(ctx,null,[-r,-r,r,r],260,r*.014,r*.022,'#cf5680',.5,.85);
-  const w=wob(.2,7),p=polar(a=>r*.38*w(a),r*.04,-r*.04,220);ctx.fillStyle='rgba(84,104,196,.92)';ctx.fill(p);
+  const pods=Array.from({length:5},()=>[rr(0,TAU),r*rr(.14,.3),rr(.18,.32)]),w=wob(.12,5),p=polar(a=>{let x=r*.26*w(a);for(const[b,L,wd]of pods){const d=Math.atan2(Math.sin(a-b),Math.cos(a-b));x+=L*Math.exp(-((d/wd)**2))}return x},r*.04,-r*.04,320);
+  ctx.fillStyle='rgba(88,104,190,.88)';ctx.fill(p);const fa=rr(0,TAU),fr=lobe(Math.cos(fa)*r*.62,Math.sin(fa)*r*.62,r*.09,r*.06,fa,.2);ctx.fill(fr);
   ctx.fillStyle='rgba(238,214,222,.9)';[[.12,.05,.08],[-.15,-.12,.06]].forEach(([x,y,q])=>{ctx.beginPath();ctx.arc(x*r,y*r,q*r,0,TAU);ctx.fill()});
   ctx.fillStyle='#a3155d';ctx.beginPath();ctx.arc(r*.3,-r*.18,r*.09,0,TAU);ctx.fill();
   dots(ctx,p,[-r*.3,-r*.3,r*.3,r*.3],12,r*.02,r*.035,'#a07325',.85,1);
   reg(S,p,'Plasmodium vivax','Amoeboid trophozoite — irregular blue cytoplasm, red chromatin, golden-brown pigment')},
- babesia:(ctx,r,S)=>{const q=r*.12;[[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>ringForm(ctx,S,a*r*.25,b*r*.25,q,{rot:Math.atan2(b,a)+Math.PI,kind:'Babesia',part:'Babesia — tiny rings, four in a cross (“Maltese cross”); no pigment'}))},
- babesia2:(ctx,r,S)=>{ringForm(ctx,S,r*.2,0,r*.14,{kind:'Babesia',part:'Babesia ring — small, no pigment'});ringForm(ctx,S,-r*.25,r*.15,r*.12,{kind:'Babesia',part:'Babesia ring — small, no pigment'})},
+ babesia:(ctx,r,S)=>{const rot=rr(0,TAU);for(let i=0;i<4;i++)pear(ctx,S,0,0,r*.46,rot+i*Math.PI/2,'Babesia — four pear-shaped forms joined at their tips (“Maltese cross”); no pigment')},
+ babesia2:(ctx,r,S)=>{const a=rr(0,TAU);pear(ctx,S,-r*.05,0,r*.34,a,'Babesia — paired pear-shaped forms');pear(ctx,S,-r*.05,0,r*.34,a+Math.PI*.85,'Babesia — paired pear-shaped forms');ringForm(ctx,S,r*.45,-r*.3,r*.11,{kind:'Babesia',part:'Babesia ring — small, no pigment'})},
  retic:(ctx,r,S,amt=1)=>{ctx.strokeStyle=ctx.fillStyle='#1f2c80';ctx.lineCap='round';for(let i=0;i<26*amt;i++){let x=rr(-.65,.65)*r,y=rr(-.65,.65)*r;if(Math.hypot(x,y)>r*.82)continue;ctx.lineWidth=r*rr(.022,.042);ctx.globalAlpha=rr(.7,.95);ctx.beginPath();ctx.moveTo(x,y);for(let j=0;j<4;j++){x+=rr(-.18,.18)*r;y+=rr(-.18,.18)*r;ctx.lineTo(x,y)}ctx.stroke()}
   for(let i=0;i<40*amt;i++){const a=rnd()*TAU,d=Math.sqrt(rnd())*r*.85;ctx.globalAlpha=rr(.6,.95);ctx.beginPath();ctx.arc(Math.cos(a)*d,Math.sin(a)*d,r*rr(.02,.04),0,TAU);ctx.fill()}ctx.globalAlpha=1}};
 
@@ -131,17 +142,17 @@ function redSubject(S,d,v){const k=v.k||'disc',s=S.s;
    if(k==='cabot')main.part='Cabot ring — thin red-violet loop or figure-8 inside the cell';
    if(k==='heinz'){main.out=1;main.part='Red cell with Heinz bodies (crystal violet or new methylene blue)';mix=()=>rnd()<.25?{inner:INC.heinz,out:1}:null}
    if(k==='hbh'){main.part='HbH inclusions — many small, even blue-green dots (“golf ball”)';mix=()=>rnd()<.45?{inner:INC.hbh,part:'HbH inclusions — “golf ball” cell'}:null}
-   if(k==='hbc'){Object.assign(main,{pallor:0,body:'#f2dcd9',part:'Red cell that looks empty around the crystal'});mix=()=>rnd()<.14?{shape:'target'}:null}
-   if(k==='hbsc'){Object.assign(main,{out:1,pallor:0,body:'#efd3d1',part:'Red cell partly emptied by the crystal'});mix=()=>rnd()<.12?{shape:'target'}:null}
+   if(k==='hbc'){Object.assign(main,{pallor:0,body:'#e7d6d4',part:'Red cell that looks empty around the crystal'});mix=()=>rnd()<.14?{shape:'target'}:null}
+   if(k==='hbsc'){Object.assign(main,{out:1,pallor:0,body:'#e3cccd',part:'Red cell partly emptied by the crystal'});mix=()=>rnd()<.12?{shape:'target'}:null}
    if(k==='malaria'){main.kind='P. falciparum ring forms';main.part='Infected red cell — normal size, several rings';mix=i=>i===1||i===5?{inner:INC.ring1,kind:'P. falciparum ring forms',part:'Infected red cell — normal size'}:null}
-   if(k==='vivax'){Object.assign(main,{r:s*1.38,pallor:0,body:'#f0d4d3',rim:'#d59da2',kind:'Plasmodium vivax',part:'Enlarged, pale infected red cell with fine pink Schüffner dots'});R=s*1.7}
+   if(k==='vivax'){Object.assign(main,{r:s*1.38,pallor:0,body:'#e6d0d1',rim:'#b8939d',kind:'Plasmodium vivax',part:'Enlarged, pale infected red cell with fine pink Schüffner dots'});R=s*1.7}
    if(k==='babesia'){main.kind='Babesia';main.part='Infected red cell — rings in a tetrad';mix=i=>i===3?{inner:INC.babesia2,kind:'Babesia',part:'Infected red cell'}:null}
    if(k==='gameto')return gametocyte(S)}}
  return{R,mix,focus:s*9,draw:()=>redCell(S,0,0,main)}}
 
 function gametocyte(S){const r=S.s;return{R:r*1.7,focus:r*9,draw(ctx){
- const bib=band(arcPts(0,r*1.5,r*1.15,-Math.PI/2-.8,-Math.PI/2+.8,40),t=>r*.3*Math.pow(Math.sin(Math.PI*t),.6));
- ctx.fillStyle='rgba(240,205,207,.8)';ctx.fill(bib);reg(S,bib,'P. falciparum gametocyte','Remnant of the red cell (“Laveran’s bib”)');
+ const bib=band(arcPts(0,r*1.47,r*1.56,-Math.PI/2-.9,-Math.PI/2+.9,64),t=>r*.48*Math.pow(Math.sin(Math.PI*t),.5));
+ ctx.fillStyle='rgba(224,196,201,.85)';ctx.fill(bib);ctx.lineWidth=1.5;ctx.strokeStyle='rgba(164,122,136,.55)';ctx.stroke(bib);reg(S,bib,'P. falciparum gametocyte','Faint remnant of the red-cell membrane around the crescent (“Laveran’s bib”)');
  const body=band(arcPts(0,r*1.5,r*1.62,-Math.PI/2-.86,-Math.PI/2+.86,64),t=>r*.34*Math.pow(Math.sin(Math.PI*t),.42));
  const g=ctx.createLinearGradient(-r*1.4,0,r*1.4,0);g.addColorStop(0,'#7e7bc4');g.addColorStop(.5,'#9a97d4');g.addColorStop(1,'#7e7bc4');ctx.fillStyle=g;ctx.fill(body);
  ctx.lineWidth=2;ctx.strokeStyle='rgba(80,76,160,.7)';ctx.stroke(body);reg(S,body,'P. falciparum gametocyte','Banana-shaped gametocyte with lilac-blue cytoplasm');
@@ -167,8 +178,8 @@ function neutro(S,k){const u=S.u,R=(k==='hyper'?7:6.3)*u;return{R,draw(ctx){
  L.forEach(([x,y])=>{const p=lobe(x,y,(hyp?1.25:1.55)*u*rr(.9,1.1),(hyp?1.05:1.25)*u,rr(0,3),.1);chromatin(ctx,p,[x-2*u,y-2*u,x+2*u,y+2*u],{...NEUT_N,n:70,size:u*.45});reg(S,p,'Neutrophil',part)})}}}
 
 function smallLymph(S){const u=S.u,R=4.5*u;return{R,draw(ctx){
- const w=wob(.03),cyt=polar(a=>R*w(a));ctx.fillStyle=radial(ctx,R,[[0,'#b3cdee'],[.8,'#98b9e8'],[1,'#85abe2']]);ctx.fill(cyt);reg(S,cyt,'Lymphocyte','Thin rim of sky-blue cytoplasm');
- const n=lobe(u*.55,u*.15,3.75*u,3.55*u,rr(0,3),.04);chromatin(ctx,n,[-4*u,-4*u,5*u,4*u],{base:'#3d2169',dark:'#210f3f',light:'#5a3a8a',n:300,size:u*.55,coarse:.7});
+ const w=wob(.03),cyt=polar(a=>R*w(a));ctx.fillStyle=radial(ctx,R,[[0,'#b9c6e6'],[.8,'#a2b4df'],[1,'#8ea2d6']]);ctx.fill(cyt);reg(S,cyt,'Lymphocyte','Thin rim of sky-blue cytoplasm');
+ const n=lobe(u*.55,u*.15,3.75*u,3.55*u,rr(0,3),.04);chromatin(ctx,n,[-4*u,-4*u,5*u,4*u],{base:'#45286f',dark:'#26113f',light:'#62438f',n:300,size:u*.55,coarse:.7});
  reg(S,n,'Lymphocyte','Round, dense nucleus with clumped chromatin — fills most of the cell')}}}
 
 function reactive(S){const u=S.u,s=S.s,B=8.4*u,str=rr(0,TAU),w=wob(.07,5),a0=rr(0,TAU),hug=[];
@@ -177,11 +188,11 @@ function reactive(S){const u=S.u,s=S.s,B=8.4*u,str=rr(0,TAU),w=wob(.07,5),a0=rr(
  /* where a red cell presses on the cell, the cytoplasm edge follows the red cell's outline */
  const rad=a=>{let r=base(a);const dx=Math.cos(a),dy=Math.sin(a);for(const[x,y,q]of hug){const qq=q+u*.25,b=dx*x+dy*y,c=x*x+y*y-qq*qq,disc=b*b-c;if(disc>0){const t=b-Math.sqrt(disc);if(t>0&&t<r)r=t}}return r};
  return{R:B*1.15,hug,focus:B*3.3,draw(ctx){const cyt=polar(rad,0,0,480);
-  ctx.fillStyle=radial(ctx,B*1.12,[[0,'#d6e0f1'],[.42,'#aac2e7'],[.82,'#7398d8'],[1,'#4c75c6']],-u*1.4,u*.4,u*2);ctx.fill(cyt);
-  ctx.save();ctx.clip(cyt);soft(ctx,u*.7);ctx.lineWidth=u*2.4;ctx.strokeStyle='rgba(52,92,188,.55)';ctx.stroke(cyt);
-  for(const[x,y,q]of hug){ctx.beginPath();ctx.arc(x,y,q+u*.7,0,TAU);ctx.lineWidth=u*1.8;ctx.strokeStyle='rgba(44,78,178,.65)';ctx.stroke()}soft(ctx,0);ctx.restore();
-  reg(S,cyt,'Reactive lymphocyte','Abundant blue cytoplasm, deepest blue at the edges, flowing around (“hugging”) the red cells');
-  const n=lobe(-u*1.4,u*.4,3.6*u,3*u,rr(0,3),.09);chromatin(ctx,n,[-6*u,-4*u,3*u,5*u],{base:'#5c3c90',dark:'#3a2068',light:'#7f64ae',n:320,size:u*.5,coarse:.5});
+  ctx.fillStyle=radial(ctx,B*1.12,[[0,'#ddd5df'],[.45,'#c6c3da'],[.8,'#9c9fcc'],[1,'#6f78bb']],-u*1.4,u*.4,u*2);ctx.fill(cyt);
+  ctx.save();ctx.clip(cyt);soft(ctx,u*.7);ctx.lineWidth=u*2.4;ctx.strokeStyle='rgba(84,92,172,.5)';ctx.stroke(cyt);
+  for(const[x,y,q]of hug){ctx.beginPath();ctx.arc(x,y,q+u*.7,0,TAU);ctx.lineWidth=u*1.8;ctx.strokeStyle='rgba(76,82,166,.6)';ctx.stroke()}soft(ctx,0);ctx.restore();
+  reg(S,cyt,'Reactive lymphocyte','Abundant pale cytoplasm turning blue at the edges, scalloped where it flows around (“hugs”) the red cells');
+  const n=lobe(-u*1.4,u*.4,3.6*u,3*u,rr(0,3),.09);chromatin(ctx,n,[-6*u,-4*u,3*u,5*u],{base:'#7255a7',dark:'#523888',light:'#9079bd',n:320,size:u*.5,coarse:.5});
   reg(S,n,'Reactive lymphocyte','Large oval to irregular nucleus — chromatin less clumped than a small lymphocyte')}}}
 
 function mono(S){const u=S.u,R=8.8*u;return{R:R*1.12,focus:R*3.2,draw(ctx){
@@ -195,12 +206,12 @@ function mono(S){const u=S.u,R=8.8*u;return{R:R*1.12,focus:R*3.2,draw(ctx){
  for(let i=0,k=rr(4,8);i<k;i++){const a=rr(0,TAU),d=rr(5.4,7.6)*u,q=u*rr(.35,.8),x=Math.cos(a)*d,y=Math.sin(a)*d;ctx.fillStyle='rgba(240,242,248,.92)';ctx.beginPath();ctx.arc(x,y,q,0,TAU);ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle='rgba(150,152,190,.6)';ctx.stroke();reg(S,circ(x,y,q*1.3),'Monocyte','Vacuole')}}}}
 
 function eos(S){const u=S.u,R=6.7*u;return{R,draw(ctx){
- const w=wob(.03,5),cyt=polar(a=>R*w(a));ctx.fillStyle='#f3d3c4';ctx.fill(cyt);reg(S,cyt,'Eosinophil','Cytoplasm packed with large, round orange-red granules');
+ const w=wob(.03,5),cyt=polar(a=>R*w(a));ctx.fillStyle='#efd2c8';ctx.fill(cyt);reg(S,cyt,'Eosinophil','Cytoplasm packed with large, round orange-red granules');
  const L=[[-2*u,.7*u],[2*u,-.3*u]];ctx.strokeStyle='#4a2872';ctx.lineWidth=u*.35;ctx.beginPath();ctx.moveTo(...L[0]);ctx.lineTo(...L[1]);ctx.stroke();
  L.forEach(([x,y])=>{const p=lobe(x,y,2*u,1.65*u,rr(0,3),.06);chromatin(ctx,p,[x-2.2*u,y-2.2*u,x+2.2*u,y+2.2*u],{base:'#5a3381',dark:'#361a5c',light:'#7b55a4',n:80,size:u*.45});reg(S,p,'Eosinophil','Bilobed nucleus (“spectacles”)')});
  const G=[];for(let t=0;t<4000;t++){const q=u*rr(.42,.52),a=rnd()*TAU,d=Math.sqrt(rnd())*(R-q*1.3),x=Math.cos(a)*d,y=Math.sin(a)*d;
   if(L.some(([lx,ly])=>Math.hypot(x-lx,y-ly)<1.7*u)&&rnd()<.85)continue;if(G.some(g=>Math.hypot(g[0]-x,g[1]-y)<(g[2]+q)*.88))continue;G.push([x,y,q])}
- for(const[x,y,q]of G){ctx.fillStyle=radial(ctx,q,[[0,'#f8b08b'],[.55,'#e8733f'],[1,'#cf5a2f']],x-q*.25,y-q*.25);ctx.beginPath();ctx.arc(x,y,q,0,TAU);ctx.fill()}}}}
+ for(const[x,y,q]of G){ctx.fillStyle=radial(ctx,q,[[0,'#f5ad8e'],[.55,'#e27852'],[1,'#c9603f']],x-q*.25,y-q*.25);ctx.beginPath();ctx.arc(x,y,q,0,TAU);ctx.fill()}}}}
 
 function baso(S){const u=S.u,R=5.6*u;return{R,draw(ctx){
  const w=wob(.04,5),cyt=polar(a=>R*w(a));ctx.fillStyle='#ddd0e8';ctx.fill(cyt);
@@ -215,7 +226,7 @@ function nrbc(S){const u=S.u,R=4.9*u;return{R,draw(ctx){
  reg(S,n,'Nucleated RBC','Small, round, almost black (pyknotic) nucleus')}}}
 
 function plasma(S){const u=S.u;return{R:7*u,draw(ctx){
- const cyt=lobe(0,0,6.6*u,4.8*u,0,.04);ctx.fillStyle=radial(ctx,6.8*u,[[0,'#5272c2'],[.75,'#3f5fb4'],[1,'#30509f']]);ctx.fill(cyt);
+ const cyt=lobe(0,0,6.6*u,4.8*u,0,.04);ctx.fillStyle=radial(ctx,6.8*u,[[0,'#6276bb'],[.75,'#5065ad'],[1,'#41559c']]);ctx.fill(cyt);
  reg(S,cyt,'Plasma cell','Deep blue cytoplasm — full of RNA for making antibody');
  ctx.save();ctx.clip(cyt);soft(ctx,u*.6);ctx.fillStyle='rgba(205,214,240,.9)';ctx.beginPath();ctx.ellipse(.4*u,0,1.9*u,1.7*u,0,0,TAU);ctx.fill();soft(ctx,0);ctx.restore();
  reg(S,lobe(.4*u,0,1.9*u,1.7*u,0,0),'Plasma cell','Pale perinuclear halo (Golgi zone)');
@@ -225,7 +236,7 @@ function plasma(S){const u=S.u;return{R:7*u,draw(ctx){
  reg(S,n,'Plasma cell','Eccentric round nucleus with “clock-face” chromatin clumps')}}}
 
 function blast(S,auer){const u=S.u,R=8*u;return{R,draw(ctx){
- const w=wob(.03,4),cyt=polar(a=>R*w(a));ctx.fillStyle=radial(ctx,R,[[0,'#9fb5e6'],[.85,'#8ea8df'],[1,'#7894d6']]);ctx.fill(cyt);reg(S,cyt,'Myeloblast','Thin rim of blue cytoplasm, no granules');
+ const w=wob(.03,4),cyt=polar(a=>R*w(a));ctx.fillStyle=radial(ctx,R,[[0,'#a9b3da'],[.85,'#97a3d2'],[1,'#8291c6']]);ctx.fill(cyt);reg(S,cyt,'Myeloblast','Thin rim of blue cytoplasm, no granules');
  const n=lobe(-.4*u,0,6*u,5.8*u,rr(0,3),.03);chromatin(ctx,n,[-6.5*u,-6*u,6*u,6*u],{base:'#7b5ba9',dark:'#5f4292',light:'#9c83c4',n:1600,size:u*.17,coarse:.5,lw:1.2});
  reg(S,n,'Myeloblast','Large round nucleus with fine, even (“open”) chromatin');
  for(let i=0,k=rnd()<.5?2:3;i<k;i++){const a=rr(0,TAU),d=rr(1,3.2)*u,x=-.4*u+Math.cos(a)*d,y=Math.sin(a)*d,q=u*rr(.6,.85);ctx.fillStyle='rgba(178,172,216,.92)';ctx.beginPath();ctx.arc(x,y,q,0,TAU);ctx.fill();ctx.lineWidth=u*.12;ctx.strokeStyle='#5a478f';ctx.stroke();reg(S,circ(x,y,q*1.3),'Myeloblast','Nucleolus — pale blue-gray spot')}
@@ -259,9 +270,9 @@ function scatter(S,keep){const s=S.s,pts=[];for(let t=0;t<9000;t++){const x=rr(-
 
 /* paint the slide for one specimen variant; returns the canvas and its tappable regions */
 export function paintSmear(d,v){const c=document.createElement('canvas');c.width=W;c.height=H;const ctx=c.getContext('2d');
- const k=v.k||'',vital=d.cell==='retic'||(d.cell==='rbcinc'&&(k==='heinz'||k==='hbh'));
+ const k=v.k||'',stain=d.cell==='retic'||(d.cell==='rbcinc'&&k==='hbh')?'vital':d.cell==='rbcinc'&&k==='heinz'?'cv':'wright',vital=stain!=='wright';
  const s=d.cell==='mega'?24:['rbc','rbcinc','retic'].includes(d.cell)?66:d.cell==='plt'?60:50;
- const S={ctx,regions:[],s,u:s/3.75,stain:vital?'vital':'wright'},C=vital?VITAL:WRIGHT;
+ const S={ctx,regions:[],s,u:s/3.75,stain},C=PAL[stain];
  backdrop(S,C);
  const cx=W/2,cy=H/2,sub=subject(S,d,v),hug=(sub.hug||[]).map(([x,y,q])=>({x:cx+x,y:cy+y,r:q}));
  const pts=scatter(S,[{x:cx,y:cy,r:sub.R},...hug]);
