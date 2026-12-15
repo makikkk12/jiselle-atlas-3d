@@ -5,6 +5,7 @@ window.SPEC={D,NAMES,G};
 /* ---------- UI ---------- */
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const st={id:'whole-blood',vi:0,mode:'spec',spin:true};
+let home=true; // opening screen keeps the plain site title until a specimen is chosen
 let view='explore';
 const dotC=d=>d.cell?({rbc:'#b3121e',rbcinc:'#8a1f5e',neut:'#c9a0d6',lymph:'#6f9ae0',mono:'#9aa6cc',eos:'#ee5a2c',baso:'#3a1a6a',plt:'#b694e0',retic:'#7fa0b8',nrbc:'#d9a3b4',plasma:'#4a6cc0',blast:'#6283d0',mega:'#d6a8de'})[d.cell]:d.atlas?'#e0a43a':d.box==='rack'?'linear-gradient(90deg,#9fd0f2,#c91f2b,#e0ae1f,#2f9a57,#7c4bc6)':(d.v[0].c||(d.v[0].layers&&d.v[0].layers.at(-1)[1]));
 const modesOf=d=>d.cell?['smear','micro']:d.atlas?['micro']:d.box==='rack'?['spec']:((d.micro&&d.micro.length)||d.v.some(v=>v.micro&&v.micro.length))?['spec','micro']:['spec'];
@@ -19,7 +20,7 @@ function renderList(){
 function render(push){const d=D.find(x=>x.id===st.id)||D[0],v=d.v[st.vi]||d.v[0];const ms=modesOf(d);if(!ms.includes(st.mode))st.mode=ms[0];
  renderList();
  $('#crumbs').innerHTML=`<button data-view="explore">Explorer</button><span>/</span><span>${esc(d.g)}</span><span>/</span><b>${esc(d.n)}</b>`;
- $('#title').textContent=d.n;$('#chipl').textContent='Specimens · '+d.g+' · '+(D.indexOf(d)+1)+' of '+D.length;$('#subtitle').textContent=d.sub;document.title=d.n+' · Jiselle Atlas 3D';
+ $('#title').textContent=d.n;$('#chipl').textContent='Specimens · '+d.g+' · '+(D.indexOf(d)+1)+' of '+D.length;$('#subtitle').textContent=d.sub;document.title=home?'Jiselle Atlas 3D':d.n+' · Jiselle Atlas 3D';
  $('#modes').hidden=ms.length<2;$$('#modes button').forEach(b=>{b.hidden=!ms.includes(b.dataset.m);b.setAttribute('aria-pressed',b.dataset.m===st.mode);if(b.dataset.m==='micro')b.textContent=d.cell?'3D model':'Microscope'});$('#spin').hidden=st.mode==='smear';
  $('#vars').innerHTML=d.v.map((x,i)=>`<button data-vi="${i}" aria-pressed="${i===st.vi}">${x.c&&x.c!=='#000'?`<span class="dot" style="background:${x.c}"></span>`:''}${esc(x.n)}</button>`).join('');
  $('#appear .lbl').textContent=d.v.length>1?'Appearance · '+d.v.length+' variants':'Appearance';
@@ -35,7 +36,7 @@ function render(push){const d=D.find(x=>x.id===st.id)||D[0],v=d.v[st.vi]||d.v[0]
  if(push&&location.hash!=='#'+d.id)try{history.replaceState(null,'','#'+d.id)}catch(e){}
  window.view3d?.show(d,v,st)}
 
-function pick(id){st.id=id;st.vi=0;const d=D.find(x=>x.id===id);st.mode=modesOf(d)[0];render(true);document.querySelector(`#chips [data-id="${id}"]`)?.scrollIntoView({block:'nearest',inline:'center'});document.querySelector(`#list [data-id="${id}"]`)?.scrollIntoView({block:'nearest'})}
+function pick(id){home=false;st.id=id;st.vi=0;const d=D.find(x=>x.id===id);st.mode=modesOf(d)[0];render(true);document.querySelector(`#chips [data-id="${id}"]`)?.scrollIntoView({block:'nearest',inline:'center'});document.querySelector(`#list [data-id="${id}"]`)?.scrollIntoView({block:'nearest'})}
 function go(t){const [id,vi,m]=t.split(':');if(view!=='explore')setView('explore');pick(id);st.vi=+vi||0;if(m)st.mode=m;render();scrollTo(0,0)}
 
 /* ---------- pages ---------- */
@@ -94,5 +95,5 @@ $('#stats').innerHTML=[[D.length,'specimens and cells'],[D.reduce((a,d)=>a+d.v.l
 function fromHash(){const h=location.hash.slice(1);if(h==='glossary'||h==='about'||h==='quiz'){if(view!==h)setView(h);return}if(h&&D.some(d=>d.id===h)){if(view!=='explore')setView('explore');if(h!==st.id)pick(h)}}
 addEventListener('hashchange',fromHash);
 window.SPECUI={render,st};
-const h0=location.hash.slice(1);if(D.some(d=>d.id===h0)){st.id=h0;st.mode=modesOf(D.find(d=>d.id===h0))[0]}
+const h0=location.hash.slice(1);if(D.some(d=>d.id===h0)){home=false;st.id=h0;st.mode=modesOf(D.find(d=>d.id===h0))[0]}
 render();if(h0==='glossary'||h0==='about'||h0==='quiz')setView(h0);
